@@ -77,15 +77,19 @@ export class GameGateway implements OnGatewayConnection {
   }
 
   @SubscribeMessage('cashOut')
-  async onCashOut(@ConnectedSocket() client: Socket) {
+  async onCashOut(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() dto?: { panelIndex?: number },
+  ) {
     const user = client.data.user as AuthenticatedUser | null;
     if (!user) return { ok: false, reason: 'AUTH_REQUIRED' };
 
-    const result = await this.gameService.cashOut(user.userId);
+    const result = await this.gameService.cashOut(user.userId, dto?.panelIndex);
     if (result.ok) {
       this.server.to(`user:${user.userId}`).emit('game:balance_update', {
         balance: result.balance,
         reason: 'cash_out',
+        panelIndex: result.panelIndex,
       });
     }
     return result;

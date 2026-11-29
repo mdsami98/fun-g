@@ -49,7 +49,6 @@ export function Register() {
         setReferralError('');
         setValues((prev) => ({
           ...prev,
-          agencyCode: data.agencyCode || prev.agencyCode,
           referralCode: initialRef,
         }));
       })
@@ -75,7 +74,10 @@ export function Register() {
     setSubmitted(true);
     setServerError('');
 
-    const invalid = firstInvalid(errors, FIELDS);
+    const fieldsToValidate = referralMeta
+      ? ['name', 'phone', 'password', 'confirmPassword']
+      : FIELDS;
+    const invalid = firstInvalid(errors, fieldsToValidate);
     if (invalid) {
       refs[invalid].current?.focus();
       return;
@@ -86,7 +88,7 @@ export function Register() {
       await register({
         name: values.name.trim(),
         phone: values.phone.trim(),
-        agencyCode: values.agencyCode.trim().toUpperCase(),
+        agencyCode: values.agencyCode ? values.agencyCode.trim().toUpperCase() : undefined,
         password: values.password,
         ...(values.referralCode.trim() ? { referralCode: values.referralCode.trim().toUpperCase() } : {}),
       });
@@ -131,9 +133,7 @@ export function Register() {
                   }}
                 >
                   <Icon name="check-circle" size={18} />
-                  <span>
-                    Referred by a friend! Auto-linked to <strong>{referralMeta.agencyName}</strong>
-                  </span>
+                  <span>Referred by a friend!</span>
                 </div>
               )}
 
@@ -177,15 +177,17 @@ export function Register() {
                   hint="10–15 digits, optionally starting with +"
                   {...bind('phone')}
                 />
-                <FormField
-                  id="agencyCode"
-                  label="Agency code"
-                  autoComplete="off"
-                  autoCapitalize="characters"
-                  placeholder="e.g. SUN-01"
-                  hint="Ask your agency for this code"
-                  {...bind('agencyCode')}
-                />
+                {!referralMeta && (
+                  <FormField
+                    id="agencyCode"
+                    label="Agency code"
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    placeholder="e.g. SUN-01"
+                    hint="Ask your agency for this code"
+                    {...bind('agencyCode')}
+                  />
+                )}
                 <FormField
                   id="referralCode"
                   label="Referral code"

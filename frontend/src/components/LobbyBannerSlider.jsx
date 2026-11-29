@@ -83,14 +83,31 @@ export function LobbyBannerSlider({ slides = DEFAULT_SLIDES }) {
 
   return (
     <div
-      className="lobby-slider-container"
+      className="w-full lobby-slider-container"
+      style={{
+        padding: '0px 10px',
+        marginTop: '0px',
+        width: '100%',
+        maxWidth: '100%',
+        boxSizing: 'border-box',
+        overflowX: 'hidden',
+      }}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      <div className={`lobby-slide-card theme-${currentSlide.theme || 'gold-exclusive'}`}>
+      <div
+        className={`relative w-full overflow-hidden lobby-slide-card theme-${currentSlide.theme || 'gold-exclusive'}`}
+        style={{
+          borderRadius: '10px',
+          aspectRatio: '354 / 132',
+          border: '1px solid rgba(248, 193, 21, 0.22)',
+          boxShadow: 'rgba(0, 0, 0, 0.45) 0px 4px 16px',
+          position: 'relative',
+        }}
+      >
         {/* Background glow & accents */}
         <div className="lobby-slide-backdrop" />
 
@@ -115,17 +132,6 @@ export function LobbyBannerSlider({ slides = DEFAULT_SLIDES }) {
 
           <h2 className="lobby-slide-headline">{currentSlide.headline}</h2>
           <p className="lobby-slide-subline">{currentSlide.subline}</p>
-
-          {currentSlide.chips && (
-            <div className="lobby-slide-share-chips">
-              {currentSlide.chips.map((chip, idx) => (
-                <span key={idx} className="share-chip">
-                  <span className="share-chip-dot" />
-                  {chip}
-                </span>
-              ))}
-            </div>
-          )}
 
           <div className="lobby-slide-actions">
             <button
@@ -158,18 +164,39 @@ export function LobbyBannerSlider({ slides = DEFAULT_SLIDES }) {
         </button>
 
         {/* Dot Indicators */}
-        <div className="slider-dots-wrapper">
-          {activeSlides.map((s, idx) => (
-            <button
-              key={s.id || idx}
-              type="button"
-              className={`slider-dot${idx === currentIndex ? ' active' : ''}`}
-              onClick={() => setCurrentIndex(idx)}
-              aria-label={`Go to slide ${idx + 1}`}
-            />
-          ))}
+        <div
+          className="slider-dots-wrapper"
+          style={{
+            position: 'absolute',
+            bottom: '6px',
+            left: '12px',
+            display: 'flex',
+            gap: '4px',
+            alignItems: 'center',
+          }}
+        >
+          {activeSlides.map((s, idx) => {
+            const isActive = idx === currentIndex;
+            return (
+              <span
+                key={s.id || idx}
+                style={{
+                  width: isActive ? '14px' : '6px',
+                  height: '6px',
+                  borderRadius: '10px',
+                  background: isActive ? 'rgb(248, 193, 21)' : 'rgb(255, 255, 255)',
+                  opacity: isActive ? 1 : 0.5,
+                  transition: 'all 0.25s ease',
+                  cursor: 'pointer',
+                  display: 'inline-block',
+                }}
+                onClick={() => setCurrentIndex(idx)}
+              />
+            );
+          })}
         </div>
       </div>
     </div>
   );
 }
+

@@ -1,0 +1,88 @@
+/* Referral ("Invite friends") page — reference layout, app palette (dark teal + crimson). */
+.ref-page { max-width: 640px; margin: 0 auto; padding-bottom: 40px; }
+.ref-loading { padding: 40px; text-align: center; color: var(--t3); }
+
+.ref-topbar { position: relative; display: flex; align-items: center; justify-content: center; height: 48px; }
+.ref-topbar h1 { margin: 0; font-size: 16px; font-weight: 700; color: var(--t1); }
+.ref-back { position: absolute; left: 0; top: 50%; transform: translateY(-50%); background: none; border: 0; color: var(--t1); padding: 8px; cursor: pointer; }
+
+.ref-tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid rgba(255,255,255,0.1); }
+.ref-tab { background: none; border: 0; padding: 12px 2px; font: inherit; font-size: 13px; font-weight: 700; color: var(--t3); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.ref-tab.active { color: var(--brand-hi); border-bottom-color: var(--brand); }
+
+.ref-body { padding-top: 12px; }
+.ref-error { background: rgba(239,68,68,.15); border: 1px solid #ef4444; border-radius: 10px; padding: 12px; color: #f87171; font-size: 13px; margin-bottom: 12px; }
+.ref-ok { color: #4ade80; font-size: 12px; font-weight: 700; margin: 8px 0; }
+
+.ref-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.ref-stat { border-radius: 8px; padding: 12px 8px; text-align: center; color: #fff; display: flex; flex-direction: column; gap: 6px; }
+.ref-stat span { font-size: 11px; font-weight: 700; opacity: .9; }
+.ref-stat b { font-size: 16px; }
+.ref-stat.s1 { background: linear-gradient(135deg, #0f4a5c, #0a2f3b); border: 1px solid rgba(255,255,255,.08); }
+.ref-stat.s2 { background: linear-gradient(135deg, #e5133a, #8f0f27); }
+
+.ref-share-title { font-size: 12px; font-weight: 700; margin-bottom: 8px; color: var(--t1); }
+.ref-share, .ref-generate { background: var(--surface); border: var(--border-hairline); border-radius: 12px; padding: 12px; margin-bottom: 14px; }
+.ref-generate p { color: var(--t3); font-size: 12px; margin: 0 0 12px; text-align: center; }
+.ref-cta { display: block; margin: 0 auto; border: 0; border-radius: 999px; padding: 11px 22px; font: inherit; font-weight: 700; font-size: 14px; color: #fff; cursor: pointer; background: linear-gradient(180deg, var(--brand-hi), var(--brand) 55%, var(--brand-lo)); }
+.ref-link-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.ref-link-row input { flex: 1; min-width: 0; height: 36px; border-radius: 999px; border: var(--border-hairline); background: var(--bg); color: var(--t1); padding: 0 14px; font-size: 12px; outline: none; }
+.ref-copy { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; background: var(--brand); }
+.ref-copy.done { background: #22c55e; }
+.ref-social { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ref-social-btn { width: 30px; height: 30px; border-radius: 8px; border: 0; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+.ref-newcode { margin-left: auto; background: none; border: 1px solid var(--brand); color: var(--brand-hi); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+.ref-code { margin-top: 10px; font-size: 12px; color: var(--t3); }
+.ref-code b { color: #ffd56b; font-family: monospace; background: rgba(255,213,107,.12); padding: 2px 8px; border-radius: 6px; margin-left: 4px; }
+
+.ref-banner { position: relative; border-radius: 14px; padding: 18px 16px; margin-bottom: 14px; color: #fff; overflow: hidden; }
+.ref-banner.b-blue { background: linear-gradient(135deg, #0f4a5c 0%, #0a2f3b 60%, #07222c 100%); border: 1px solid rgba(255,255,255,.08); }
+.ref-banner.b-pink { background: linear-gradient(135deg, #e5133a 0%, #a80f28 60%, #5e0a18 100%); }
+.ref-banner-ico { position: absolute; left: 14px; top: 14px; font-size: 34px; }
+.ref-banner-title { font-size: 18px; font-weight: 700; margin-left: 52px; min-height: 40px; display: flex; align-items: center; }
+.ref-banner-amt { text-align: center; font-size: 22px; font-weight: 800; color: #ffd56b; margin: 8px 0 6px; }
+.ref-banner p { margin: 0; text-align: center; font-size: 11px; opacity: .9; }
+.ref-banner-small { margin-top: 4px !important; opacity: .7 !important; }
+
+.ref-h2 { text-align: center; font-size: 16px; font-weight: 700; margin: 18px 0 10px; color: var(--t1); }
+.ref-reward-card { display: flex; gap: 12px; align-items: center; background: var(--surface); border: var(--border-hairline); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+.ref-reward-ico { font-size: 34px; }
+.ref-reward-name { font-weight: 700; font-size: 14px; color: var(--t1); }
+.ref-reward-amt { font-weight: 800; font-size: 15px; color: #ffd56b; }
+.ref-reward-sub { font-size: 11px; color: var(--t3); }
+
+.ref-level-card { background: var(--surface); border: var(--border-hairline); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+.ref-level-head { display: flex; justify-content: space-between; align-items: center; color: var(--t1); font-size: 14px; }
+.ref-rule-btn { background: var(--brand-tint); color: var(--brand-hi); border: 0; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+.ref-level { font-size: 24px; font-weight: 800; color: var(--brand-hi); margin: 8px 0; }
+.ref-level-note { background: var(--surface-2); border-radius: 8px; text-align: center; padding: 10px; font-size: 12px; font-weight: 700; color: var(--t2); }
+
+.ref-rules { background: var(--surface); border: var(--border-hairline); border-radius: 12px; padding: 14px; }
+.ref-rules h3 { margin: 0 0 8px; font-size: 14px; color: var(--t1); }
+.ref-rules ol { margin: 0; padding-left: 18px; color: var(--t3); font-size: 12px; line-height: 1.7; }
+.ref-rules b { color: #4ade80; }
+.ref-warn { margin-top: 12px; background: rgba(234,179,8,.08); border: 1px solid rgba(234,179,8,.3); border-radius: 8px; padding: 10px; font-size: 12px; color: #fde047; line-height: 1.4; }
+.ref-warn b { color: #fde047; }
+
+.ref-expire { text-align: right; font-size: 11px; font-weight: 700; color: var(--t3); margin-bottom: 8px; }
+.ref-ms { background: var(--surface); border: var(--border-hairline); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+.ref-ms-top { display: flex; align-items: center; gap: 12px; }
+.ref-ms-ico { flex: none; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.ref-ms-ico.c0 { color: #f59e0b; background: rgba(245,158,11,.15); }
+.ref-ms-ico.c1 { color: #38bdf8; background: rgba(56,189,248,.15); }
+.ref-ms-ico.c2 { color: #c084fc; background: rgba(192,132,252,.15); }
+.ref-ms-ico.c3 { color: #ff5c72; background: rgba(255,92,114,.15); }
+.ref-ms-ico.c4 { color: #4ade80; background: rgba(74,222,128,.15); }
+.ref-ms-ico.c5 { color: #2dd4bf; background: rgba(45,212,191,.15); }
+.ref-ms-info { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.ref-ms-info b { font-size: 13px; color: var(--t1); }
+.ref-ms-info small { font-size: 11px; color: var(--t3); font-weight: 700; }
+.ref-ms-count { font-size: 12px; font-weight: 700; color: var(--brand-hi); }
+.ref-bar { height: 6px; border-radius: 3px; background: var(--surface-2); margin-top: 12px; overflow: hidden; }
+.ref-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--brand-lo), var(--brand-hi)); }
+
+.ref-row { display: flex; justify-content: space-between; align-items: center; background: var(--surface); border: var(--border-hairline); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+.ref-row b { display: block; font-size: 14px; color: var(--t1); }
+.ref-row small { font-size: 12px; color: var(--t3); }
+.ref-plus { color: #4ade80; font-weight: 800; font-size: 14px; background: rgba(34,197,94,.1); padding: 4px 10px; border-radius: 6px; }
+.ref-empty { text-align: center; padding: 24px 10px; color: var(--t3); font-size: 13px; }

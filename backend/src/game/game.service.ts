@@ -19,12 +19,14 @@ import { RoundHistoryQueryDto } from './dto/round-history-query.dto';
 
 export interface PlaceBetResult {
   ok: true;
-  bet: { id: string; amount: string; status: GameBetStatus };
+  bet: { id: string; panelIndex: number; amount: string; status: GameBetStatus };
   balance: string;
 }
 
 export interface CashOutResult {
   ok: true;
+  betId: string;
+  panelIndex: number;
   cashOutMultiplier: string;
   payout: string;
   balance: string;
@@ -64,6 +66,7 @@ export class GameService {
     }
 
     const roundIdAtEntry = round.id;
+    const panelIndex = dto.panelIndex === 2 ? 2 : 1;
 
     try {
       const result = await this.dataSource.transaction(async (manager) => {
@@ -86,7 +89,7 @@ export class GameService {
 
         const existing = await manager
           .getRepository(GameBet)
-          .findOne({ where: { roundId: roundIdAtEntry, userId } });
+          .findOne({ where: { roundId: roundIdAtEntry, userId, panelIndex } });
         if (existing) throw new ConflictException('ALREADY_BET_THIS_ROUND');
 
         const balance = new Decimal(user.balance);
@@ -100,6 +103,7 @@ export class GameService {
           manager.getRepository(GameBet).create({
             roundId: roundIdAtEntry,
             userId,
+            panelIndex,
             amount: betAmount.toFixed(2),
             status: GameBetStatus.PENDING,
           }),
@@ -110,7 +114,12 @@ export class GameService {
 
       return {
         ok: true,
-        bet: { id: result.bet.id, amount: result.bet.amount, status: result.bet.status },
+        bet: {
+          id: result.bet.id,
+          panelIndex: result.bet.panelIndex,
+          amount: result.bet.amount,
+          status: result.bet.status,
+        },
         balance: result.balance,
       };
     } catch (err) {
@@ -118,7 +127,7 @@ export class GameService {
     }
   }
 
-  async cashOut(userId: string): Promise<CashOutResult | ActionFailure> {
+  async cashOut(userId: string, panelIndex?: number): Promise<CashOutResult | ActionFailure> {
     const round = this.engine.getCurrentRoundState();
     if (!round || round.phase !== GameRoundStatus.RUNNING || round.startedAt === null) {
       return { ok: false, reason: 'ROUND_NOT_RUNNING' };
@@ -134,15 +143,22 @@ export class GameService {
 
     try {
       const result = await this.dataSource.transaction(async (manager) => {
-        const bet = await manager
+        const qb = manager
           .getRepository(GameBet)
           .createQueryBuilder('bet')
           .setLock('pessimistic_write')
-          .where('bet.roundId = :roundId AND bet.userId = :userId', {
+          .where('bet.roundId = :roundId AND bet.userId = :userId AND bet.status = :status', {
             roundId: roundIdAtEntry,
             userId,
-          })
-          .getOne();
+            status: GameBetStatus.PENDING,
+          });
+
+        if (panelIndex) {
+          qb.andWhere('bet.panelIndex = :panelIndex', { panelIndex });
+        }
+        qb.orderBy('bet.panelIndex', 'ASC');
+
+        const bet = await qb.getOne();
         if (!bet) throw new NotFoundException('NO_BET_THIS_ROUND');
         if (bet.status !== GameBetStatus.PENDING) throw new ConflictException('ALREADY_RESOLVED');
 
@@ -183,6 +199,8 @@ export class GameService {
         await userRepo.save(user);
 
         return {
+          betId: bet.id,
+          panelIndex: bet.panelIndex,
           cashOutMultiplier: bet.cashOutMultiplier as string,
           payout,
           balance: user.balance,
@@ -201,11 +219,13 @@ export class GameService {
 
     let myBet: {
       id: string;
+      panelIndex: number;
       amount: string;
       status: GameBetStatus;
       cashOutMultiplier: string | null;
       payout: string | null;
     } | null = null;
+    const myBets: Record<number, any> = {};
     let balance: string | null = null;
 
     if (userId) {
@@ -213,16 +233,19 @@ export class GameService {
       balance = user?.balance ?? null;
 
       if (round) {
-        const bet = await this.betRepo.findOne({ where: { roundId: round.id, userId } });
-        if (bet) {
-          myBet = {
-            id: bet.id,
-            amount: bet.amount,
-            status: bet.status,
-            cashOutMultiplier: bet.cashOutMultiplier,
-            payout: bet.payout,
+        const bets = await this.betRepo.find({ where: { roundId: round.id, userId } });
+        bets.forEach((b) => {
+          const idx = b.panelIndex ?? 1;
+          myBets[idx] = {
+            id: b.id,
+            panelIndex: idx,
+            amount: b.amount,
+            status: b.status,
+            cashOutMultiplier: b.cashOutMultiplier,
+            payout: b.payout,
           };
-        }
+        });
+        myBet = myBets[1] ?? bets[0] ?? null;
       }
     }
 
@@ -241,6 +264,7 @@ export class GameService {
       growthBase: config.growthBase,
       history: this.engine.getHistory(),
       myBet,
+      myBets,
       balance,
     };
   }

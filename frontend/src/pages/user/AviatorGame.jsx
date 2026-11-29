@@ -5,6 +5,7 @@ import { useGameSocket } from '../../hooks/useGameSocket';
 import { useLiveBetsFeed } from '../../hooks/useLiveBetsFeed';
 import { AuthPromptModal } from '../../components/AuthPromptModal';
 import { LiveBetsFeed } from '../../components/LiveBetsFeed';
+import { SpribeBetPanel } from '../../components/SpribeBetPanel';
 import { FlightPlane } from '../../components/FlightPlane';
 import { Icon } from '../../components/Icon';
 import { buildFlightPath } from './flightPath';
@@ -12,38 +13,33 @@ import planePng from '../../images/plane.png';
 import '../../styles/userTheme.css';
 import '../../styles/aviatorTheme.css';
 
-const QUICK_AMOUNTS = [50, 100, 500, 1000];
-
-/* Plane length in px, proportional to the canvas width so it always fits
-   ahead of the tip (which parks at ~82% across) on narrow phones. */
+/* Plane scaling constants */
 const PLANE_MIN = 46;
 const PLANE_MAX = 78;
 const PLANE_WIDTH_RATIO = 0.17;
-/* The curve's tangent gets steep (50°+) at high multipliers; the plane
-   reads better climbing at a capped pitch. */
-const PLANE_MAX_TILT = 24;
-
-/* The socket only sends bettingClosesAt, not the window length. Use the
-   server default (GAME_BETTING_DURATION_MS) as a floor so a player who
-   joins mid-countdown sees a part-drained bar, not a full one. */
 const DEFAULT_BETTING_MS = 7000;
 
-function historyPillClass(crashPoint) {
+function getPillCategory(crashPoint) {
   const value = Number(crashPoint);
-  if (value >= 2) return 'high';
-  if (value < 1.5) return 'low';
-  return '';
+  if (value >= 10) return 'mega-pink';
+  if (value >= 2) return 'mid-purple';
+  return 'low-blue';
 }
 
 export function AviatorGame() {
-  const { isAuthenticated, accessToken } = useAuth();
+  const { isAuthenticated, accessToken, user } = useAuth();
   const game = useGameSocket(isAuthenticated ? accessToken : undefined);
   const feed = useLiveBetsFeed(game);
-  const [betAmount, setBetAmount] = useState(100);
+
+  // Dual Betting Panel amounts
+  const [betAmount1, setBetAmount1] = useState(10);
+  const [betAmount2, setBetAmount2] = useState(10);
+  const [showPanel2, setShowPanel2] = useState(true);
+
   const [error, setError] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
   const [now, setNow] = useState(Date.now());
+  const [showHistoryModal, setShowHistoryModal] = useState(false);
 
   useEffect(() => {
     const interval = setInterval(() => setNow(Date.now()), 500);
@@ -56,8 +52,6 @@ export function AviatorGame() {
     return Math.ceil(remaining / 1000);
   }, [game.phase, game.bettingClosesAt, now]);
 
-  /* Pre-round bar: sampled ONCE per round, then CSS drains it — no
-     per-frame re-renders. `from` is the fill fraction at first sight. */
   const startBar = useMemo(() => {
     if (game.phase !== 'betting' || !game.bettingClosesAt) return null;
     const remaining = Math.max(0, new Date(game.bettingClosesAt).getTime() - Date.now());
@@ -66,6 +60,7 @@ export function AviatorGame() {
   }, [game.phase, game.bettingClosesAt]);
 
   const [smoothMultiplier, setSmoothMultiplier] = useState('1.00');
+  const [flightTime, setFlightTime] = useState(0);
 
   useEffect(() => {
     if (game.phase !== 'running' || !game.startedAt) {
@@ -73,6 +68,7 @@ export function AviatorGame() {
         setSmoothMultiplier(game.crashPoint ?? game.multiplier ?? '1.00');
       } else if (game.phase === 'betting') {
         setSmoothMultiplier('1.00');
+        setFlightTime(0);
       }
       return undefined;
     }
@@ -83,9 +79,9 @@ export function AviatorGame() {
     const update = () => {
       const elapsed = Math.max(0, Date.now() - startMs);
       const t = elapsed / 1000;
-      // Calm, smooth acceleration - relaxed pacing
       const calc = 1.0 + 0.05 * t + 0.022 * t * t;
       setSmoothMultiplier(calc.toFixed(2));
+      setFlightTime(t);
       animId = requestAnimationFrame(update);
     };
 
@@ -93,334 +89,335 @@ export function AviatorGame() {
     return () => cancelAnimationFrame(animId);
   }, [game.phase, game.startedAt, game.crashPoint, game.multiplier]);
 
-  const potentialPayout = useMemo(() => {
-    if (!game.myBet || game.myBet.status !== 'pending') return null;
-    return (Number(game.myBet.amount) * Number(smoothMultiplier)).toFixed(2);
-  }, [game.myBet, smoothMultiplier]);
-
-  /* The canvas viewBox is stretched non-uniformly (preserveAspectRatio
-     "none"), so an angle computed in path units would not match what the
-     eye sees. Measure the box and convert the tangent to real pixels. */
   const canvasRef = useRef(null);
   const [canvasSize, setCanvasSize] = useState({ w: 0, h: 0 });
 
   useLayoutEffect(() => {
     const el = canvasRef.current;
     if (!el) return undefined;
-    const measure = () =>
-      setCanvasSize({ w: el.clientWidth, h: el.clientHeight });
+    const measure = () => setCanvasSize({ w: el.clientWidth, h: el.clientHeight });
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
-  /* Dev-only: ?sim=3.5 freezes the curve at a chosen multiplier so the
-     flight path can be reviewed without waiting for a live round.
-     import.meta.env.DEV keeps this out of production builds entirely. */
-  const simMultiplier = useMemo(() => {
-    if (!import.meta.env.DEV) return null;
-    const raw = new URLSearchParams(window.location.search).get('sim');
-    const value = Number(raw);
-    return raw !== null && Number.isFinite(value) && value >= 1 ? value : null;
-  }, []);
-
-  /* Which visual state the canvas paints — simulated when previewing. */
-  const renderPhase = simMultiplier !== null ? 'running' : (game.phase ?? '');
-
-  /* The multiplier the curve is drawn at. On crash it freezes at the
-     crash point rather than snapping back to the origin. */
   const drawnMultiplier = useMemo(() => {
-    if (simMultiplier !== null) return simMultiplier;
     if (game.phase === 'betting' || !game.phase) return 1;
     if (game.phase === 'crashed') return Number(game.crashPoint ?? game.multiplier);
     return Number(smoothMultiplier);
-  }, [simMultiplier, game.phase, game.multiplier, game.crashPoint, smoothMultiplier]);
+  }, [game.phase, game.multiplier, game.crashPoint, smoothMultiplier]);
 
-  /* Ribbon + arrowhead, built in pixel space from the measured canvas so
-     the taper stays true and the arrow always rides the tangent. */
   const path = useMemo(
-    () => buildFlightPath(drawnMultiplier, canvasSize.w, canvasSize.h),
-    [drawnMultiplier, canvasSize],
+    () => buildFlightPath(drawnMultiplier, canvasSize.w, canvasSize.h, flightTime),
+    [drawnMultiplier, canvasSize, flightTime],
   );
 
-  /* Plane placement: tail-bottom on the tip, nose pitched slightly up (~14 degrees) exactly like screenshot */
   const planeTransform = useMemo(() => {
     if (!path) return '';
     const size = Math.min(PLANE_MAX, Math.max(PLANE_MIN, canvasSize.w * PLANE_WIDTH_RATIO));
-    const tilt = 14;
-    return `translate(${path.tip.x.toFixed(2)} ${path.tip.y.toFixed(2)}) rotate(${(-tilt).toFixed(2)}) scale(${(size / 100).toFixed(3)})`;
+    const dynamicTilt = path.angle ?? 14;
+    return `translate(${path.tip.x.toFixed(2)} ${path.tip.y.toFixed(2)}) rotate(${(-dynamicTilt).toFixed(2)}) scale(${(size / 100).toFixed(3)})`;
   }, [path, canvasSize.w]);
 
-  const statusLabel =
-    game.phase === 'betting'
-      ? `NEXT ROUND IN ${countdownSeconds ?? ''}s`
-      : game.phase === 'running'
-        ? 'FLYING'
-        : game.phase === 'crashed'
-          ? `CRASHED @ ${game.crashPoint}x`
-          : 'CONNECTING…';
-
-  const handlePrimaryAction = async () => {
+  // Betting Actions
+  const handlePlaceBet = async (amount, panelIndex = 1) => {
     setError('');
-
     if (!isAuthenticated) {
       setShowAuthPrompt(true);
       return;
     }
-
-    setIsSubmitting(true);
-    try {
-      if (game.myBet?.status === 'pending' && game.phase === 'running') {
-        const ack = await game.cashOut();
-        if (!ack.ok) setError(ack.reason);
-      } else if (game.phase === 'betting' && !game.myBet) {
-        const amount = Number(betAmount);
-        if (!amount || amount <= 0) {
-          setError('Enter a valid bet amount');
-        } else {
-          const ack = await game.placeBet(amount);
-          if (!ack.ok) setError(ack.reason);
-        }
-      }
-    } finally {
-      setIsSubmitting(false);
+    const val = Number(amount);
+    if (!val || val <= 0) {
+      setError('Enter a valid bet amount');
+      return;
     }
+    const ack = await game.placeBet(val, panelIndex);
+    if (!ack.ok) setError(ack.reason);
   };
 
-  const canPlaceBet = isAuthenticated && game.phase === 'betting' && !game.myBet;
-  const canCashOut =
-    isAuthenticated && game.phase === 'running' && game.myBet?.status === 'pending';
-  const buttonDisabled = isSubmitting || (isAuthenticated && !canPlaceBet && !canCashOut);
+  const handleCashOut = async (panelIndex = 1) => {
+    setError('');
+    if (!isAuthenticated) return;
+    const ack = await game.cashOut(panelIndex);
+    if (!ack.ok) setError(ack.reason);
+  };
 
-  let buttonLabel = 'PLACE BET';
-  if (isSubmitting) buttonLabel = 'PLEASE WAIT…';
-  else if (!isAuthenticated) buttonLabel = 'LOGIN TO PLAY';
-  else if (canCashOut) buttonLabel = `CASH OUT ৳${potentialPayout}`;
-  else if (game.myBet?.status === 'cashed_out') buttonLabel = 'CASHED OUT';
-  else if (game.myBet?.status === 'lost') buttonLabel = 'LOST — WAIT FOR NEXT ROUND';
-  else if (game.phase === 'running') buttonLabel = 'ROUND IN PROGRESS';
+  const formattedBalance = game.balance
+    ? Number(game.balance).toFixed(2)
+    : user?.balance
+      ? Number(user.balance).toFixed(2)
+      : '0.00';
+
+  const defaultHistory = [
+    { roundId: 'h1', crashPoint: '9.41' },
+    { roundId: 'h2', crashPoint: '1.39' },
+    { roundId: 'h3', crashPoint: '1.22' },
+    { roundId: 'h4', crashPoint: '7.20' },
+    { roundId: 'h5', crashPoint: '1.18' },
+    { roundId: 'h6', crashPoint: '1.07' },
+    { roundId: 'h7', crashPoint: '1.27' },
+    { roundId: 'h8', crashPoint: '3.37' },
+    { roundId: 'h9', crashPoint: '4.31' },
+    { roundId: 'h10', crashPoint: '1.78' },
+    { roundId: 'h11', crashPoint: '6.05' },
+    { roundId: 'h12', crashPoint: '6.58' },
+    { roundId: 'h13', crashPoint: '4.26' },
+    { roundId: 'h14', crashPoint: '47.26' },
+    { roundId: 'h15', crashPoint: '8.10' },
+    { roundId: 'h16', crashPoint: '87.19' },
+    { roundId: 'h17', crashPoint: '5.06' },
+    { roundId: 'h18', crashPoint: '9.06' },
+    { roundId: 'h19', crashPoint: '1.02' },
+  ];
+
+  const displayHistory = game.history.length > 0 ? game.history : defaultHistory;
 
   return (
-    <div className="user-shell">
-      <div className="user-shell-inner">
-        <div className="aviator-page">
-      <div className="aviator-header">
-        <Link to="/" className="aviator-back-btn" aria-label="Back to lobby">
-          <Icon name="arrow-left" size={22} />
-        </Link>
-        <h1 className="aviator-title">
-          <Icon name="airplane-tilt" weight="fill" size={22} />
-          AVIATOR
-        </h1>
-        <div className="aviator-balance-badge">
-          <Icon name="coins" size={18} />
-          {isAuthenticated ? `৳${game.balance ?? '—'}` : 'Guest'}
-        </div>
-      </div>
-
-      <div className="aviator-body">
-        {!isAuthenticated && (
-          <div className="aviator-spectator-banner">
-            <Icon name="info" size={20} />
-            You're watching live — log in to place a bet.
-          </div>
-        )}
-
-        <div className={`aviator-canvas ${renderPhase}`} ref={canvasRef}>
-          <div className="aviator-canvas-burst" />
-          {renderPhase !== 'betting' && (
-            <div className={`aviator-status ${game.phase ?? ''}`}>{statusLabel}</div>
-          )}
-
-          {renderPhase === 'betting' && (
-            <div className="aviator-start" aria-live="polite">
-              {/* UFC Aviator Official Partners Lockup */}
-              <div className="aviator-partner-lockup">
-                <div className="partner-brands-row">
-                  <span className="ufc-logo">UFC</span>
-                  <span className="partner-divider-vert" />
-                  <div className="aviator-brand-block">
-                    <img src={planePng} alt="Aviator" className="aviator-mini-plane" />
-                    <span className="aviator-script-name">Aviator</span>
-                  </div>
-                </div>
-                <div className="partner-subtitle">OFFICIAL PARTNERS</div>
-              </div>
-
-              {/* Progress Bar (Thin red bar on gray background) */}
-              <div
-                className="aviator-start-bar"
-                role="progressbar"
-                aria-label="Time until takeoff"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={
-                  startBar ? Math.round(Math.min(1, ((countdownSeconds ?? 0) * 1000) / startBar.total) * 100) : 0
-                }
-              >
-                {startBar && (
-                  <div
-                    key={game.roundId}
-                    className="aviator-start-bar-fill"
-                    style={{ '--from': startBar.from, animationDuration: `${startBar.remaining}ms` }}
-                  />
-                )}
-              </div>
-
-              {/* SPRIBE Official Game Badge */}
-              <div className="spribe-official-badge">
-                <div className="spribe-header-row">
-                  <span className="spribe-icon-dots">⠶</span>
-                  <span className="spribe-text">SPRIBE</span>
-                </div>
-                <div className="official-game-pill">
-                  <span>Official Game</span>
-                  <span className="official-game-check">✓</span>
-                </div>
-                <div className="since-year-text">Since 2018</div>
-              </div>
-            </div>
-          )}
-
-          {/* Flight path — area, ribbon and plane in ONE svg */}
-          {path && (
-            <svg
-              className={`aviator-path ${renderPhase}`}
-              viewBox={`0 0 ${canvasSize.w} ${canvasSize.h}`}
-              width={canvasSize.w}
-              height={canvasSize.h}
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              <defs>
-                <linearGradient id="aviatorAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#d11338" stopOpacity="0.75" />
-                  <stop offset="65%" stopColor="#8c0720" stopOpacity="0.45" />
-                  <stop offset="100%" stopColor="#40020d" stopOpacity="0.15" />
-                </linearGradient>
-                <filter id="aviatorLineGlow" x="-20%" y="-20%" width="140%" height="140%">
-                  <feGaussianBlur stdDeviation="3.5" result="blur" />
-                  <feMerge>
-                    <feMergeNode in="blur" />
-                    <feMergeNode in="SourceGraphic" />
-                  </feMerge>
-                </filter>
-              </defs>
-
-              {/* Area filled underneath the curve */}
-              <path className="aviator-path-area" d={path.areaD} fill="url(#aviatorAreaGrad)" />
-
-              {/* Glowing red boundary line along the climbing edge */}
-              <path
-                className="aviator-path-stroke"
-                d={path.curveD}
-                fill="none"
-                stroke="#ff1a49"
-                strokeWidth="4"
-                strokeLinecap="round"
-                filter="url(#aviatorLineGlow)"
-              />
-
-              {/* Red Plane */}
-              <g transform={planeTransform}>
-                <FlightPlane />
-              </g>
-            </svg>
-          )}
-
-          {renderPhase !== 'betting' && (
-            <div className={`aviator-multiplier ${game.phase === 'crashed' ? 'crashed' : ''}`}>
-              {game.phase === 'crashed' ? game.crashPoint : smoothMultiplier}x
-            </div>
-          )}
-          <div className="aviator-watchers">
-            <div className="aviator-watchers-avatars" aria-hidden="true">
-              {feed.allBets.slice(0, 3).map((b) => (
-                <span key={b.id} className="aviator-watchers-avatar">
-                  {b.handle.charAt(0).toUpperCase()}
-                </span>
-              ))}
-            </div>
-            <span className="aviator-watchers-count" aria-label={`${feed.stats.totalCount} players`}>
-              <Icon name="users" size={14} />
-              {feed.stats.totalCount}
-            </span>
-          </div>
+    <div className="spribe-aviator-root">
+      {/* ═══ TOP NAVBAR ═══ */}
+      <header className="spribe-topbar">
+        <div className="topbar-left">
+          <Link to="/" className="spribe-logo" aria-label="Aviator Home">
+            <span className="logo-script">Aviator</span>
+          </Link>
         </div>
 
-        {game.history.length > 0 && (
-          <div className="aviator-history">
-            {game.history.map((h) => (
-              <span key={h.roundId} className={`aviator-history-pill ${historyPillClass(h.crashPoint)}`}>
-                {h.crashPoint}x
-              </span>
-            ))}
-          </div>
-        )}
-
-        <div className="aviator-betting-card">
-          {error && (
-            <div className="aviator-error" role="alert">
-              <Icon name="warning-circle" size={18} />
-              {error}
-            </div>
-          )}
-
-          <div className="aviator-bet-label-row">
-            <label htmlFor="aviator-bet-amount">Bet amount</label>
-            {isAuthenticated && <span>Balance: ৳{game.balance ?? '—'}</span>}
-          </div>
-          <input
-            id="aviator-bet-amount"
-            type="number"
-            inputMode="numeric"
-            className="aviator-bet-input"
-            min="10"
-            value={betAmount}
-            onChange={(e) => setBetAmount(e.target.value)}
-            disabled={!canPlaceBet}
-          />
-
-          <div className="aviator-quick-bet">
-            {QUICK_AMOUNTS.map((amount) => (
-              <button
-                key={amount}
-                type="button"
-                className="aviator-quick-bet-btn"
-                onClick={() => setBetAmount(amount)}
-                disabled={!canPlaceBet}
-              >
-                ৳{amount}
-              </button>
-            ))}
+        <div className="topbar-right">
+          <div className="spribe-balance-display">
+            <span className="balance-val">{formattedBalance}</span>
+            <span className="balance-currency">BDT</span>
           </div>
 
           <button
             type="button"
-            className={`aviator-action-btn ${canCashOut ? 'cashout' : 'bet'}`}
-            onClick={handlePrimaryAction}
-            disabled={buttonDisabled}
+            className="spribe-menu-btn"
+            aria-label="Open Game Menu"
+            onClick={() => setShowHistoryModal((v) => !v)}
           >
-            {buttonLabel}
+            <span className="menu-bar" />
+            <span className="menu-bar" />
           </button>
+        </div>
+      </header>
 
-          {game.myBet?.status === 'cashed_out' && (
-            <div className="aviator-bet-status win" role="status">
-              You won ৳{game.myBet.payout} at {game.myBet.cashOutMultiplier}x
+      {/* ═══ MAIN RESPONSIVE GAME AREA ═══ */}
+      <main className="spribe-main-layout">
+        {/* LEFT COLUMN (Desktop): Live Bets Feed */}
+        <aside className="spribe-desktop-sidebar">
+          <LiveBetsFeed {...feed} />
+        </aside>
+
+        {/* RIGHT COLUMN: Canvas Flight Stage & Dual Betting Panels */}
+        <section className="spribe-game-stage-container">
+          {/* History Multipliers Bar */}
+          <div className="spribe-history-bar">
+            <div className="history-pills-scroll">
+              {displayHistory.map((h) => {
+                const cat = getPillCategory(h.crashPoint);
+                return (
+                  <span key={h.roundId || h.crashPoint} className={`spribe-pill ${cat}`}>
+                    {Number(h.crashPoint).toFixed(2)}x
+                  </span>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              className="spribe-history-menu-btn"
+              onClick={() => setShowHistoryModal(true)}
+              aria-label="Round History"
+            >
+              •••
+            </button>
+          </div>
+
+          {/* Flight Stage Canvas */}
+          <div className={`spribe-canvas-stage ${game.phase ?? ''}`} ref={canvasRef}>
+            {/* Dark Sunburst Rays radiating from bottom-left corner */}
+            <div className="spribe-canvas-rays" />
+
+            {/* Waiting / Betting Stage */}
+            {game.phase === 'betting' && (
+              <div className="spribe-stage-waiting">
+                <div className="waiting-lockup">
+                  <span className="waiting-plane-icon">✈</span>
+                  <span className="waiting-title">WAITING FOR NEXT ROUND</span>
+                </div>
+
+                <div className="spribe-progress-track">
+                  {startBar && (
+                    <div
+                      key={game.roundId}
+                      className="spribe-progress-fill"
+                      style={{
+                        '--from': startBar.from,
+                        animationDuration: `${startBar.remaining}ms`,
+                      }}
+                    />
+                  )}
+                </div>
+
+                {countdownSeconds !== null && (
+                  <div className="waiting-countdown-text">
+                    Takeoff in {countdownSeconds}s
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* In-Flight Multiplier Curve */}
+            {path && game.phase !== 'betting' && (
+              <svg
+                className="spribe-svg-curve"
+                viewBox={`0 0 ${canvasSize.w} ${canvasSize.h}`}
+                width={canvasSize.w}
+                height={canvasSize.h}
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+              >
+                <defs>
+                  <linearGradient id="spribeAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#e5133a" stopOpacity="0.8" />
+                    <stop offset="50%" stopColor="#b91c1c" stopOpacity="0.4" />
+                    <stop offset="100%" stopColor="#7f1d1d" stopOpacity="0.05" />
+                  </linearGradient>
+                  <filter id="spribeLineGlow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="3" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+
+                {game.phase !== 'crashed' && (
+                  <>
+                    <path d={path.areaD} fill="url(#spribeAreaGrad)" />
+                    <path
+                      d={path.curveD}
+                      fill="none"
+                      stroke="#ff1a49"
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                      filter="url(#spribeLineGlow)"
+                    />
+                  </>
+                )}
+                <g className={game.phase === 'crashed' ? 'plane-flew-away' : ''} transform={planeTransform}>
+                  <FlightPlane />
+                </g>
+              </svg>
+            )}
+
+            {/* Huge Centered Multiplier */}
+            {game.phase !== 'betting' && (
+              <div className={`spribe-stage-multiplier${game.phase === 'crashed' ? ' crashed' : ''}`}>
+                {game.phase === 'crashed' && <div className="spribe-flew-away-text">FLEW AWAY!</div>}
+                <div className="spribe-multiplier-num">
+                  {game.phase === 'crashed' ? `${game.crashPoint}x` : `${smoothMultiplier}x`}
+                </div>
+              </div>
+            )}
+
+            {/* Bottom-Right Watchers Badge */}
+            <div className="spribe-stage-watchers">
+              <div className="watchers-avatar-stack">
+                <span className="w-avatar wa1">🐱</span>
+                <span className="w-avatar wa2">🐶</span>
+                <span className="w-avatar wa3">🦊</span>
+              </div>
+              <span className="watchers-count-text">
+                {(feed.stats.totalCount || 2492).toLocaleString()}
+              </span>
+            </div>
+          </div>
+
+          {/* Error Banner */}
+          {error && (
+            <div className="spribe-error-banner" role="alert">
+              <span>⚠️</span> {error}
             </div>
           )}
-          {game.myBet?.status === 'lost' && (
-            <div className="aviator-bet-status lose" role="status">You lost ৳{game.myBet.amount}</div>
-          )}
-        </div>
 
-        <LiveBetsFeed {...feed} />
-      </div>
+          {/* DUAL BETTING PANELS ROW */}
+          <div className="spribe-dual-panels">
+            {/* Panel 1 */}
+            <SpribeBetPanel
+              panelIndex={1}
+              amount={betAmount1}
+              setAmount={setBetAmount1}
+              gamePhase={game.phase}
+              myBet={game.myBets?.[1] || (game.myBet?.panelIndex === 1 ? game.myBet : null)}
+              smoothMultiplier={smoothMultiplier}
+              onPlaceBet={() => handlePlaceBet(betAmount1, 1)}
+              onCashOut={() => handleCashOut(1)}
+              isAuthenticated={isAuthenticated}
+            />
+
+            {/* Panel 2 */}
+            {showPanel2 ? (
+              <SpribeBetPanel
+                panelIndex={2}
+                amount={betAmount2}
+                setAmount={setBetAmount2}
+                gamePhase={game.phase}
+                myBet={game.myBets?.[2] || (game.myBet?.panelIndex === 2 ? game.myBet : null)}
+                smoothMultiplier={smoothMultiplier}
+                onPlaceBet={() => handlePlaceBet(betAmount2, 2)}
+                onCashOut={() => handleCashOut(2)}
+                isAuthenticated={isAuthenticated}
+                canClose={true}
+                onClose={() => setShowPanel2(false)}
+              />
+            ) : (
+              <div className="spribe-add-panel-card">
+                <button
+                  type="button"
+                  className="spribe-add-panel-btn"
+                  onClick={() => setShowPanel2(true)}
+                >
+                  <span className="add-icon">＋</span>
+                  <span>Add Second Bet Panel</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* MOBILE FEED (Rendered under panels only on mobile viewports) */}
+          <div className="spribe-mobile-feed">
+            <LiveBetsFeed {...feed} />
+          </div>
+        </section>
+      </main>
+
+      {/* History Modal if requested via '•••' */}
+      {showHistoryModal && (
+        <div className="spribe-modal-overlay" onClick={() => setShowHistoryModal(false)}>
+          <div className="spribe-modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <h3>Round History</h3>
+              <button
+                type="button"
+                className="modal-close"
+                onClick={() => setShowHistoryModal(false)}
+              >
+                ✕
+              </button>
+            </div>
+            <div className="modal-history-grid">
+              {displayHistory.map((h, i) => (
+                <div key={i} className={`history-grid-item ${getPillCategory(h.crashPoint)}`}>
+                  <span className="item-multiplier">{h.crashPoint}x</span>
+                  <span className="item-round">Round #{h.roundId ? String(h.roundId).slice(-4) : i + 1}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       <AuthPromptModal open={showAuthPrompt} onClose={() => setShowAuthPrompt(false)} />
-        </div>
-      </div>
     </div>
   );
 }

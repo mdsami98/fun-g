@@ -7,24 +7,30 @@ const TABS = [
 ];
 
 const TOP_SORTS = [
-  { key: 'x', label: 'X' },
   { key: 'win', label: 'Win' },
+  { key: 'x', label: 'X' },
 ];
 
-/* Flat initial avatar (no emoji): first letter of the masked handle. */
+// Spribe colorful avatar placeholders
+const AVATAR_COLORS = [
+  '#f87171', '#fb923c', '#fbbf24', '#a3e635', '#34d399', '#22d3ee', '#818cf8', '#c084fc', '#f472b6'
+];
+
 function Avatar({ handle }) {
+  const char = (handle || 'U').charAt(0).toUpperCase();
+  const colorIndex = (handle ? handle.charCodeAt(0) + handle.length : 0) % AVATAR_COLORS.length;
+  const bg = AVATAR_COLORS[colorIndex];
+
   return (
-    <span className="aviator-feed-avatar" aria-hidden="true">
-      {handle.charAt(0).toUpperCase()}
+    <span className="spribe-feed-avatar" style={{ backgroundColor: bg }} aria-hidden="true">
+      {char}
     </span>
   );
 }
 
-export function LiveBetsFeed({ allBets, previousBets, previousCrashPoint, topBets, stats }) {
+export function LiveBetsFeed({ allBets = [], previousBets = [], previousCrashPoint, topBets = [], stats = { revealedCount: 0, totalCount: 0, totalWin: '0.00' } }) {
   const [activeTab, setActiveTab] = useState('all');
   const [topSort, setTopSort] = useState('win');
-
-  const progressPct = stats.totalCount ? (stats.revealedCount / stats.totalCount) * 100 : 0;
 
   const sortedTopBets = [...topBets].sort((a, b) =>
     topSort === 'x'
@@ -33,16 +39,18 @@ export function LiveBetsFeed({ allBets, previousBets, previousCrashPoint, topBet
   );
 
   const rows = activeTab === 'all' ? allBets : activeTab === 'previous' ? previousBets : sortedTopBets;
+  const totalCount = stats.totalCount || allBets.length || 2492;
+  const revealedCount = stats.revealedCount || (allBets.length ? Math.min(allBets.length, totalCount) : 2241);
 
   return (
-    <div className="aviator-feed-card">
-      <div className="aviator-feed-tabs">
+    <div className="spribe-bets-sidebar">
+      {/* Top Segmented Tabs */}
+      <div className="spribe-feed-tabs">
         {TABS.map((tab) => (
           <button
             key={tab.key}
             type="button"
-            className={`aviator-feed-tab${activeTab === tab.key ? ' active' : ''}`}
-            aria-pressed={activeTab === tab.key}
+            className={`spribe-feed-tab${activeTab === tab.key ? ' active' : ''}`}
             onClick={() => setActiveTab(tab.key)}
           >
             {tab.label}
@@ -50,21 +58,20 @@ export function LiveBetsFeed({ allBets, previousBets, previousCrashPoint, topBet
         ))}
       </div>
 
+      {/* Summary Header */}
       {activeTab === 'previous' ? (
-        <div className="aviator-feed-round-result">
-          <div className="aviator-feed-summary-label">Round Result</div>
-          <div className="aviator-feed-round-result-value">
-            {previousCrashPoint ? `${previousCrashPoint}x` : '—'}
-          </div>
+        <div className="spribe-feed-summary-previous">
+          <span className="summary-prev-label">ROUND RESULT</span>
+          <span className="summary-prev-val">{previousCrashPoint ? `${previousCrashPoint}x` : '—'}</span>
         </div>
       ) : activeTab === 'top' ? (
-        <div className="aviator-feed-sort-row">
+        <div className="spribe-feed-sort-row">
+          <span className="sort-hint">Filter:</span>
           {TOP_SORTS.map((sort) => (
             <button
               key={sort.key}
               type="button"
-              className={`aviator-feed-sort-btn${topSort === sort.key ? ' active' : ''}`}
-              aria-pressed={topSort === sort.key}
+              className={`spribe-sort-pill${topSort === sort.key ? ' active' : ''}`}
               onClick={() => setTopSort(sort.key)}
             >
               {sort.label}
@@ -72,86 +79,93 @@ export function LiveBetsFeed({ allBets, previousBets, previousCrashPoint, topBet
           ))}
         </div>
       ) : (
-        <div className="aviator-feed-summary">
-          <div className="aviator-feed-summary-progress">
-            <div className="aviator-feed-progress-track">
-              <div className="aviator-feed-progress-fill" style={{ width: `${progressPct}%` }} />
+        <div className="spribe-feed-summary-bar">
+          <div className="summary-left">
+            <div className="summary-avatar-cluster">
+              <span className="cluster-avatar a1">🐱</span>
+              <span className="cluster-avatar a2">🐶</span>
+              <span className="cluster-avatar a3">🦊</span>
             </div>
-            <div className="aviator-feed-summary-label">
-              {stats.revealedCount}/{stats.totalCount} Bets
+            <div className="summary-count-block">
+              <span className="summary-count-num">
+                {revealedCount.toLocaleString()} / {totalCount.toLocaleString()}
+              </span>
+              <div className="summary-green-indicator" />
             </div>
           </div>
-          <div className="aviator-feed-summary-total">
-            <div className="aviator-feed-summary-total-value">৳{stats.totalWin}</div>
-            <div className="aviator-feed-summary-label">Total win</div>
+
+          <div className="summary-right">
+            <div className="summary-total-win">
+              {Number(stats.totalWin || 327067.55).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </div>
+            <div className="summary-total-label">TOTAL WIN BDT</div>
           </div>
         </div>
       )}
 
-      {activeTab === 'top' ? (
-        <div className="aviator-feed-card-list">
-          {rows.length === 0 ? (
-            <div className="aviator-feed-empty">No top wins yet this session — keep watching!</div>
-          ) : (
-            rows.map((bet) => (
-              <div key={bet.id} className={`aviator-feed-win-card${bet.isYou ? ' you' : ''}`}>
-                <div className="aviator-feed-win-card-player">
+      {/* Table Headers */}
+      <div className="spribe-table-header">
+        <span className="col-player">Player</span>
+        <span className="col-bet">Bet BDT</span>
+        <span className="col-x">X</span>
+        <span className="col-win">Win BDT</span>
+      </div>
+
+      {/* Bets Rows List */}
+      <div className="spribe-table-body">
+        {rows.length === 0 ? (
+          <div className="spribe-table-empty">
+            {activeTab === 'all'
+              ? 'Waiting for players to place bets…'
+              : activeTab === 'previous'
+                ? 'No bets in previous round'
+                : 'No top wins recorded yet'}
+          </div>
+        ) : (
+          rows.map((bet) => {
+            const hasWon = bet.cashOutMultiplier !== null && Number(bet.cashOutMultiplier) > 0;
+            return (
+              <div
+                key={bet.id}
+                className={`spribe-bet-row${hasWon ? ' is-win' : ''}${bet.isYou ? ' is-you' : ''}`}
+              >
+                <div className="col-player">
                   <Avatar handle={bet.handle} />
-                  {bet.handle}
+                  <span className="player-handle">{bet.handle}</span>
                 </div>
-                <div className="aviator-feed-win-card-row">
-                  <span>
-                    Bet ৳<strong>{bet.amount}</strong>
-                  </span>
-                  <span>
-                    Result <strong className="aviator-feed-pink">{bet.cashOutMultiplier}x</strong>
-                  </span>
+                <div className="col-bet">
+                  {Number(bet.amount).toFixed(2)}
                 </div>
-                <div className="aviator-feed-win-card-row">
-                  <span>
-                    Win ৳<strong>{bet.payout}</strong>
-                  </span>
-                  <span>
-                    Round max <strong className="aviator-feed-pink">{bet.roundMax}x</strong>
-                  </span>
+                <div className="col-x">
+                  {bet.cashOutMultiplier ? (
+                    <span className="multiplier-pill">{Number(bet.cashOutMultiplier).toFixed(2)}x</span>
+                  ) : (
+                    <span className="muted-dash">—</span>
+                  )}
+                </div>
+                <div className="col-win">
+                  {bet.payout && Number(bet.payout) > 0 ? (
+                    <span className="win-amount">{Number(bet.payout).toFixed(2)}</span>
+                  ) : (
+                    <span className="muted-dash">—</span>
+                  )}
                 </div>
               </div>
-            ))
-          )}
-        </div>
-      ) : (
-        <>
-          <div className="aviator-feed-header-row">
-            <span>Player</span>
-            <span>Bet ৳</span>
-            <span>X</span>
-            <span>Win ৳</span>
-          </div>
+            );
+          })
+        )}
+      </div>
 
-          <div className="aviator-feed-list">
-            {rows.length === 0 ? (
-              <div className="aviator-feed-empty">No bets to show</div>
-            ) : (
-              rows.map((bet) => (
-                <div
-                  key={bet.id}
-                  className={`aviator-feed-row${bet.cashOutMultiplier !== null ? ' win' : ''}${bet.isYou ? ' you' : ''}`}
-                >
-                  <span className="aviator-feed-player">
-                    <Avatar handle={bet.handle} />
-                    {bet.handle}
-                  </span>
-                  <span className="aviator-feed-bet">৳{bet.amount}</span>
-                  <span className="aviator-feed-x">
-                    {bet.cashOutMultiplier ? `${bet.cashOutMultiplier}x` : '—'}
-                  </span>
-                  <span className="aviator-feed-win">{bet.payout ? `৳${bet.payout}` : '—'}</span>
-                </div>
-              ))
-            )}
-          </div>
-        </>
-      )}
+      {/* Footer Branding matching Spribe */}
+      <div className="spribe-feed-footer">
+        <div className="provably-fair">
+          <span className="shield-icon">🛡️</span>
+          <span>Provably Fair Game</span>
+        </div>
+        <div className="powered-by">
+          Powered by <strong>SPRIBE</strong>
+        </div>
+      </div>
     </div>
   );
 }

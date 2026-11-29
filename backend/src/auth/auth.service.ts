@@ -68,7 +68,7 @@ export class AuthService {
       }
 
       // Initialize referral config for the newly created player
-      await this.referralsService.ensureUserConfig(savedUser.id, agency.id);
+      await this.referralsService.ensureUserConfig(savedUser.id, agency.id, manager);
 
       return savedUser;
     });

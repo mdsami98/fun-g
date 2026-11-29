@@ -11,20 +11,18 @@
    is what keeps the two visually welded together.
    ============================================================ */
 
-/* Saturation caps for the arrow tip, as a % of the box. Both axes
-   approach these asymptotically, so the path can never leave the box:
-       p(t) = 1 - e^(-k·t)      t = multiplier - 1,  p → 1 but never 1
-   X saturates fast so the arrow parks at ~8/10 across; Y keeps
-   climbing on a slower curve. */
-const X_MAX = 86;
-const Y_MAX = 70;
-const KX = 0.95;
-const KY = 0.48;
+/* Saturation caps for the arrow / plane tip, as a % of the canvas.
+   The plane climbs into the cruising zone (~78% across, ~58% high)
+   and stays within safe viewport boundaries even at 100x+ */
+const X_MAX = 78;
+const Y_MAX = 58;
+const KX = 0.90;
+const KY = 0.62;
 
 /* Bézier control point placement, as a fraction of the span from the
-   origin to the tip. Sweeps smoothly up like the screenshot. */
-const CTRL_X = 0.58;
-const CTRL_Y = 0.10;
+   origin to the tip. Sweeps smoothly up like Spribe reference. */
+const CTRL_X = 0.56;
+const CTRL_Y = 0.12;
 
 /* Ribbon width: slightly more pronounced like the crisp red border line */
 const HALF_W_START = 1.0;
@@ -143,9 +141,10 @@ const fmt = (n) => (Math.round(n * 100) / 100).toFixed(2);
  * @param {number} multiplier current (or crash) multiplier
  * @param {number} w canvas width in px
  * @param {number} h canvas height in px
- * @returns {{ribbonD:string, areaD:string, arrowD:string, tip:{x:number,y:number}, angle:number}|null}
+ * @param {number} [elapsedSec=0] elapsed seconds since takeoff for smooth floating wave
+ * @returns {{ribbonD:string, curveD:string, areaD:string, arrowD:string, tip:{x:number,y:number}, angle:number}|null}
  */
-export function buildFlightPath(multiplier, w, h) {
+export function buildFlightPath(multiplier, w, h, elapsedSec = 0) {
   if (!w || !h) return null;
 
   const tRaw = Math.max(0, Number(multiplier || 1) - 1);
@@ -166,10 +165,38 @@ export function buildFlightPath(multiplier, w, h) {
      angle is the curve's real angle there and only ever increases. */
   const t0 = headStart(spanX, spanY);
   const shifted = progressAt(tRaw + t0);
+
+  // Elapsed flight time: used for continuous cruising wave undulation
+  const tSec = typeof elapsedSec === 'number' && elapsedSec > 0
+    ? elapsedSec
+    : Math.sqrt(Math.max(0, (Number(multiplier || 1) - 1) / 0.022));
+
+  // Floating wave activates smoothly as multiplier approaches cruising altitude (~1.35x - 2.10x)
+  const waveWeight = Math.min(1, Math.max(0, (Number(multiplier || 1) - 1.35) / 0.75));
+
+  // Organic dual-sine wave: main wave + gentle natural undertone
+  const baseAmpY = Math.min(18, Math.max(10, h * 0.052));
+  const baseAmpX = Math.min(8, Math.max(3, w * 0.015));
+
+  const waveY = (
+    Math.sin(tSec * 2.2) * (baseAmpY * 0.82) +
+    Math.sin(tSec * 1.1) * (baseAmpY * 0.22)
+  ) * waveWeight;
+
+  const waveX = (
+    Math.cos(tSec * 1.7) * baseAmpX
+  ) * waveWeight;
+
+  const rawTipX = origin.x + spanX * shifted.fx + waveX;
+  const rawTipY = origin.y - spanY * shifted.fy + waveY;
+
+  // Constrain tip safely inside canvas margins so the plane NEVER flies out of bounds during flight
   const tip = {
-    x: origin.x + spanX * shifted.fx,
-    y: origin.y - spanY * shifted.fy,
+    x: Math.min(w - 70, Math.max(origin.x + 25, rawTipX)),
+    y: Math.min(origin.y - 25, Math.max(45, rawTipY)),
   };
+
+  // Dynamic control point: flexes smoothly with the plane's wave motion
   const control = {
     x: origin.x + (tip.x - origin.x) * CTRL_X,
     y: origin.y - (origin.y - tip.y) * CTRL_Y,
@@ -196,7 +223,8 @@ export function buildFlightPath(multiplier, w, h) {
   for (let i = bottom.length - 1; i >= 0; i -= 1) {
     ribbonD += ` L ${fmt(bottom[i].x)} ${fmt(bottom[i].y)}`;
   }
-  // Single continuous top edge line of the curve for crisp rendering
+
+  // Single continuous top edge line of the curve for crisp rendering (seamlessly connected to plane tail)
   let curveD = `M ${fmt(origin.x)} ${fmt(origin.y)}`;
   for (let i = 0; i <= SAMPLES; i += 1) {
     const t = i / SAMPLES;
@@ -231,7 +259,11 @@ export function buildFlightPath(multiplier, w, h) {
     ` L ${fmt(notch.x)} ${fmt(notch.y)}` +
     ` L ${fmt(wingB.x)} ${fmt(wingB.y)} Z`;
 
-  const angle = (Math.atan2(-dir.y, dir.x) * 180) / Math.PI;
+  // Dynamic pitch tilt matching wave vertical motion
+  // Pitch rises slightly on up-swell and flattens slightly on down-swell
+  const baseAngle = (Math.atan2(-dir.y, dir.x) * 180) / Math.PI;
+  const pitchWave = -Math.cos(tSec * 2.2) * 4.5 * waveWeight;
+  const angle = Math.max(6, Math.min(26, baseAngle + pitchWave));
 
   return { ribbonD, curveD, areaD, arrowD, tip, angle };
 }

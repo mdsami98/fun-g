@@ -187,6 +187,38 @@ export const api = {
       method: 'DELETE',
       token,
     }),
+  getActiveRewardCards: (agencyId) =>
+    request(`/reward-cards/active${agencyId ? `?agencyId=${agencyId}` : ''}`),
+  claimRewardCard: (id, userId) =>
+    request(`/reward-cards/${id}/claim`, {
+      method: 'POST',
+      body: { userId },
+    }),
+  getAgencyRewardCards: (token) =>
+    request('/reward-cards/agency', { token }),
+  createAgencyRewardCard: (token, payload) =>
+    request('/reward-cards/agency', {
+      method: 'POST',
+      body: payload,
+      token,
+    }),
+  updateAgencyRewardCard: (token, id, payload) =>
+    request(`/reward-cards/agency/${id}`, {
+      method: 'PATCH',
+      body: payload,
+      token,
+    }),
+  toggleAgencyRewardCardStatus: (token, id, isActive) =>
+    request(`/reward-cards/agency/${id}/status`, {
+      method: 'PATCH',
+      body: { isActive },
+      token,
+    }),
+  deleteAgencyRewardCard: (token, id) =>
+    request(`/reward-cards/agency/${id}`, {
+      method: 'DELETE',
+      token,
+    }),
 };
 
 

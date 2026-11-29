@@ -19,9 +19,11 @@ import { AgencyDashboard } from './pages/agency/AgencyDashboard';
 import { AgencyProfile } from './pages/agency/AgencyProfile';
 import { AgencySettings } from './pages/agency/AgencySettings';
 import { AgencyDeposits } from './pages/agency/AgencyDeposits';
+import { AgencyWithdrawals } from './pages/agency/AgencyWithdrawals';
 import { AgencyUsers } from './pages/agency/AgencyUsers';
 import { AgencySupportChat } from './pages/agency/AgencySupportChat';
 import { AgencyPromoCodes } from './pages/agency/AgencyPromoCodes';
+import { AgencyRewardCards } from './pages/agency/AgencyRewardCards';
 import { CrashChartPreview } from './pages/dev/CrashChartPreview';
 
 
@@ -108,10 +110,12 @@ function App() {
             <Route index element={<AgencyDashboard />} />
             <Route path="support" element={<AgencySupportChat />} />
             <Route path="promo-codes" element={<AgencyPromoCodes />} />
+            <Route path="rewards" element={<AgencyRewardCards />} />
             <Route path="users" element={<AgencyUsers />} />
 
 
             <Route path="deposits" element={<AgencyDeposits />} />
+            <Route path="withdrawals" element={<AgencyWithdrawals />} />
             <Route path="settings" element={<AgencySettings />} />
             <Route path="profile" element={<AgencyProfile />} />
           </Route>

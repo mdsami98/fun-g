@@ -24,7 +24,7 @@
   align-items: center;
   gap: 10px;
   margin: 0 0 4px;
-  font-family: var(--font-display, 'Russo One', sans-serif);
+  font-family: var(--font-display, 'Roboto', 'Tiro Bangla', sans-serif);
   font-size: 22px;
   color: var(--t1, #fff5f2);
   letter-spacing: 0.3px;

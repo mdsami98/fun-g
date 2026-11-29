@@ -33,32 +33,41 @@ export class ReferralsService {
   ) {}
 
   /** Generates an alphanumeric referral code, e.g. REF-7K9M2 */
-  private async generateUniqueCode(): Promise<string> {
+  private async generateUniqueCode(manager?: EntityManager): Promise<string> {
+    const configRepo = manager ? manager.getRepository(ReferralConfig) : this.configRepo;
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     for (let attempts = 0; attempts < 10; attempts++) {
       let code = 'REF-';
       for (let i = 0; i < 5; i++) {
         code += chars.charAt(Math.floor(Math.random() * chars.length));
       }
-      const existing = await this.configRepo.findOne({ where: { referralCode: code } });
+      const existing = await configRepo.findOne({ where: { referralCode: code } });
       if (!existing) return code;
     }
     return `REF-${Date.now().toString(36).toUpperCase().slice(-5)}`;
   }
 
   /** Ensures every player has an initialized referral config */
-  async ensureUserConfig(userId: string, agencyId?: string): Promise<ReferralConfig> {
-    let config = await this.configRepo.findOne({
+  async ensureUserConfig(
+    userId: string,
+    agencyId?: string,
+    manager?: EntityManager,
+  ): Promise<ReferralConfig> {
+    const configRepo = manager ? manager.getRepository(ReferralConfig) : this.configRepo;
+    const userRepo = manager ? manager.getRepository(User) : this.usersRepo;
+    const agencyRepo = manager ? manager.getRepository(Agency) : this.agenciesRepo;
+
+    let config = await configRepo.findOne({
       where: { userId },
       relations: { agency: true },
     });
 
     if (config) {
-      await this.checkAndResetWindow(config);
+      await this.checkAndResetWindow(config, manager);
       return config;
     }
 
-    const user = await this.usersRepo.findOne({
+    const user = await userRepo.findOne({
       where: { id: userId },
       relations: { agency: true },
     });
@@ -71,15 +80,15 @@ export class ReferralsService {
       throw new BadRequestException('User must belong to an agency to have referral permissions');
     }
 
-    const agency = await this.agenciesRepo.findOne({ where: { id: effectiveAgencyId } });
+    const agency = await agencyRepo.findOne({ where: { id: effectiveAgencyId } });
     const defaultMode = (agency?.defaultReferralMode as ReferralQuotaMode) || ReferralQuotaMode.LIFETIME;
     const defaultMax = agency?.defaultMaxReferrals ?? 5;
     const defaultReset = agency?.defaultResetWindowHours ?? 24;
     const defaultBonus = agency?.defaultReferralBonus ?? '10.00';
     const defaultActive = agency?.isReferralEnabled ?? true;
 
-    const referralCode = await this.generateUniqueCode();
-    config = this.configRepo.create({
+    const referralCode = await this.generateUniqueCode(manager);
+    config = configRepo.create({
       userId,
       agencyId: effectiveAgencyId,
       referralCode,
@@ -93,7 +102,7 @@ export class ReferralsService {
       isActive: defaultActive,
     });
 
-    return this.configRepo.save(config);
+    return configRepo.save(config);
   }
 
   /** Resets window count if window elapsed */

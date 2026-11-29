@@ -12,7 +12,7 @@ import { GameRound } from './game-round.entity';
 import { User } from '../../users/entities/user.entity';
 
 @Entity('game_bets')
-@Index(['roundId', 'userId'], { unique: true })
+@Index(['roundId', 'userId', 'panelIndex'], { unique: true })
 export class GameBet {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -30,6 +30,9 @@ export class GameBet {
 
   @Column()
   userId: string;
+
+  @Column({ type: 'int', default: 1 })
+  panelIndex: number;
 
   @Column('decimal', { precision: 12, scale: 2 })
   amount: string;

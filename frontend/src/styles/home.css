@@ -165,7 +165,7 @@
 }
 
 .logo-brand-text {
-  font-family: 'Russo One', sans-serif;
+  font-family: 'Roboto', 'Tiro Bangla', sans-serif;
   font-size: 24px;
   font-weight: 900;
   color: #ffd700;
@@ -351,7 +351,7 @@
 }
 
 .lobby-slide-brand-badge {
-  font-family: 'Russo One', sans-serif;
+  font-family: 'Roboto', 'Tiro Bangla', sans-serif;
   font-size: 15px;
   font-weight: 900;
   color: #ffd700;
@@ -594,7 +594,7 @@
 
 .super-win-metallic-title {
   margin: 0 0 10px;
-  font-family: 'Russo One', sans-serif;
+  font-family: 'Roboto', 'Tiro Bangla', sans-serif;
   font-size: 24px;
   font-weight: 900;
   color: #ffd700;
@@ -627,7 +627,7 @@
 }
 
 .jackpot-digit {
-  font-family: 'Russo One', monospace;
+  font-family: 'Roboto', 'Tiro Bangla', monospace;
   font-size: 18px;
   font-weight: 900;
   color: #ffd700;
@@ -635,7 +635,7 @@
 }
 
 .jackpot-sep {
-  font-family: 'Russo One', monospace;
+  font-family: 'Roboto', 'Tiro Bangla', monospace;
   font-size: 16px;
   font-weight: 900;
   color: #ffd700;
@@ -780,13 +780,169 @@
 }
 
 /* ══════════════════════════════════════════════════════════════
-   9. 3-COLUMN GAME POSTER GRID
+   9. 3-COLUMN GAME POSTER GRID & STACKED LOBBY
    ══════════════════════════════════════════════════════════════ */
+
+.lobby-stacked-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.lobby-category-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 
 .lobby-games-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
+}
+
+@media (max-width: 340px) {
+  .lobby-games-grid {
+    gap: 6px;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   9.1 LIVE WINNERS TICKER (RECENT BIG WINS)
+   ══════════════════════════════════════════════════════════════ */
+
+.live-winners-card {
+  background: linear-gradient(180deg, #07222c 0%, #04161d 100%);
+  border: 1px solid #144452;
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  margin-top: 4px;
+}
+
+.live-winners-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.live-winners-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #fbbf24;
+  letter-spacing: 0.3px;
+}
+
+.live-pulse-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 8px #22c55e;
+  animation: liveWinnerPulse 1.5s infinite ease-in-out;
+}
+
+@keyframes liveWinnerPulse {
+  0%, 100% {
+    transform: scale(0.9);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 1;
+    box-shadow: 0 0 12px #22c55e;
+  }
+}
+
+.live-badge {
+  font-size: 9px;
+  font-weight: 800;
+  background: rgba(34, 197, 94, 0.15);
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  color: #4ade80;
+  padding: 2px 7px;
+  border-radius: 10px;
+  letter-spacing: 0.5px;
+}
+
+.live-winners-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.live-winner-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  background: rgba(11, 34, 41, 0.7);
+  border: 1px solid rgba(20, 61, 74, 0.5);
+  border-radius: 8px;
+  transition: all 0.2s ease;
+}
+
+.live-winner-row:hover {
+  background: rgba(14, 44, 53, 0.9);
+  border-color: rgba(56, 189, 248, 0.3);
+}
+
+.winner-user-col {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.winner-avatar {
+  font-size: 13px;
+}
+
+.winner-phone {
+  font-size: 11px;
+  font-weight: 700;
+  color: #cbd5e1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.winner-game-col {
+  display: flex;
+  align-items: center;
+}
+
+.winner-game-badge {
+  font-size: 10px;
+  font-weight: 700;
+  color: #38bdf8;
+  background: #082630;
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  letter-spacing: 0.2px;
+}
+
+.winner-amount-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.winner-amount {
+  font-size: 12px;
+  font-weight: 800;
+  color: #22c55e;
+  text-shadow: 0 0 6px rgba(34, 197, 94, 0.3);
+}
+
+.winner-time {
+  font-size: 9px;
+  color: #64748b;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -837,7 +993,7 @@
 }
 
 .provider-logo-text {
-  font-family: 'Russo One', sans-serif;
+  font-family: 'Roboto', 'Tiro Bangla', sans-serif;
   font-size: 12px;
   color: #cbd5e1;
 }
@@ -1056,3 +1212,81 @@
   from { transform: translateX(-100%); }
   to { transform: translateX(0); }
 }
+
+/* ══════════════════════════════════════════════════════════════
+   USER CASINO BRAND & CARD ANIMATIONS
+   ══════════════════════════════════════════════════════════════ */
+
+@keyframes brandFromLeft {
+  0% { transform: translateX(-12px); opacity: 0; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes brandFromRight {
+  0% { transform: translateX(12px); opacity: 0; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
+@keyframes arrowNudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(3px); }
+}
+
+@keyframes dlBump {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+.animate-shimmer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
+  animation: shimmer 2.2s infinite;
+  pointer-events: none;
+}
+
+.animate-arrow-nudge {
+  display: inline-block;
+  animation: arrowNudge 1.2s infinite ease-in-out;
+}
+
+.animate-dl-bump {
+  animation: dlBump 1.5s infinite ease-in-out;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Provider Horizontal Game Cards */
+.provider-hcard {
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.provider-hcard:hover {
+  border-color: rgba(248, 193, 21, 0.45) !important;
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5), 0 0 10px rgba(248, 193, 21, 0.2);
+}
+
+.provider-hcard:active {
+  transform: scale(0.96);
+}
+
+.provider-hcard:hover .hcard-play-overlay {
+  opacity: 1;
+}
+
+.provider-hcard:hover .hcard-img {
+  transform: scale(1.1);
+}
+

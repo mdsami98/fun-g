@@ -62,6 +62,24 @@ describe('ReferralsService', () => {
     updatedAt: new Date(),
   };
 
+  const mockAgency: Agency = {
+    id: 'agency-uuid-1',
+    name: 'Dhaka Agency',
+    agencyCode: 'DHAKA01',
+    bkashNumber: '01700000000',
+    withdrawalChargeRate: '40',
+    isActive: true,
+    defaultReferralMode: 'lifetime',
+    defaultMaxReferrals: 5,
+    defaultResetWindowHours: 24,
+    defaultReferralBonus: '10.00',
+    isReferralEnabled: true,
+    users: [],
+    walletNumbers: [],
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+
   beforeEach(async () => {
     configRepo = {
       findOne: jest.fn(),
@@ -180,5 +198,36 @@ describe('ReferralsService', () => {
     await service.processReferralReward('REF12345', 'new-user-uuid', mockManager);
 
     expect(mockManager.save).toHaveBeenCalled();
+  });
+
+  it('should initialize user referral config using transaction manager', async () => {
+    const mockManagerUserRepo: any = {
+      findOne: jest.fn().mockResolvedValue(mockUser),
+    };
+    const mockManagerConfigRepo: any = {
+      findOne: jest.fn().mockResolvedValue(null),
+      create: jest.fn((dto) => ({ ...dto })),
+      save: jest.fn((entity) => Promise.resolve({ id: 'new-config', ...entity })),
+    };
+    const mockManagerAgencyRepo: any = {
+      findOne: jest.fn().mockResolvedValue(mockAgency),
+    };
+
+    const mockManager: any = {
+      getRepository: jest.fn().mockImplementation((entityClass) => {
+        if (entityClass === ReferralConfig) return mockManagerConfigRepo;
+        if (entityClass === User) return mockManagerUserRepo;
+        if (entityClass === Agency) return mockManagerAgencyRepo;
+        return {};
+      }),
+    };
+
+    const config = await service.ensureUserConfig('user-uuid-1', 'agency-uuid-1', mockManager);
+    expect(config).toBeDefined();
+    expect(mockManagerUserRepo.findOne).toHaveBeenCalledWith({
+      where: { id: 'user-uuid-1' },
+      relations: { agency: true },
+    });
+    expect(mockManagerConfigRepo.save).toHaveBeenCalled();
   });
 });

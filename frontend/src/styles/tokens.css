@@ -63,8 +63,8 @@
   --focus-ring: 2px solid var(--brand-hi);
 
   /* ── Typography (ui-ux-pro-max: "Gaming Bold") ────────────── */
-  --font-display: 'Russo One', 'Arial Black', system-ui, sans-serif;
-  --font-body: 'Chakra Petch', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Roboto', 'Tiro Bangla', system-ui, sans-serif;
+  --font-body: 'Roboto', 'Tiro Bangla', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --text-xs: 12px; /* minimum anywhere */
   --text-sm: 14px;
   --text-base: 16px; /* body */
