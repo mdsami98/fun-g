@@ -97,7 +97,9 @@ body {
   text-transform: none;
 }
 
-input {
+.auth-page input,
+.auth-card input,
+.form-group input {
   width: 100%;
   padding: 14px 16px;
   background: rgba(255, 255, 255, 0.08);
@@ -109,11 +111,15 @@ input {
   transition: all 0.3s ease;
 }
 
-input::placeholder {
+.auth-page input::placeholder,
+.auth-card input::placeholder,
+.form-group input::placeholder {
   color: rgba(255, 255, 255, 0.4);
 }
 
-input:focus {
+.auth-page input:focus,
+.auth-card input:focus,
+.form-group input:focus {
   outline: none;
   background: rgba(255, 255, 255, 0.12);
   border-color: var(--accent-gold);

@@ -41,6 +41,15 @@
   align-items: center;
 }
 
+.spribe-logo-img {
+  height: 27px;
+  width: auto;
+  max-width: 130px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 0 8px rgba(229, 19, 58, 0.45));
+}
+
 .logo-script {
   font-family: 'Brush Script MT', 'Dancing Script', 'Lucida Handwriting', cursive, sans-serif;
   font-size: 26px;
@@ -537,15 +546,26 @@
 .stepper-input {
   flex: 1;
   min-width: 0;
-  background: none;
-  border: none;
+  background: transparent !important;
+  border: none !important;
   color: #ffffff;
   font-size: 15px;
   font-weight: 800;
   text-align: center;
-  outline: none;
+  outline: none !important;
+  box-shadow: none !important;
   font-variant-numeric: tabular-nums;
   -moz-appearance: textfield;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+.stepper-input:focus,
+.stepper-input:focus-visible,
+.stepper-input:active {
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border: none !important;
 }
 
 .stepper-input::-webkit-outer-spin-button,
@@ -706,13 +726,61 @@
 
 .auto-multiplier-input {
   width: 50px;
-  background: none;
-  border: none;
+  background: transparent !important;
+  border: none !important;
   color: #ffffff;
   font-size: 12px;
   font-weight: 700;
-  outline: none;
+  outline: none !important;
+  box-shadow: none !important;
   text-align: right;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+.auto-multiplier-input:focus,
+.auto-multiplier-input:focus-visible,
+.auto-multiplier-input:active {
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border: none !important;
+}
+
+/* Guard: Prevent any focus background, border, tap highlight, or outline on any Aviator inputs */
+.aviator-v2 input,
+.spribe-bet-panel input,
+.spribe-bet-card input,
+.spribe-stepper-box input,
+.auto-multiplier-box input {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+.aviator-v2 input:focus,
+.aviator-v2 input:focus-visible,
+.aviator-v2 input:active,
+.spribe-bet-panel input:focus,
+.spribe-bet-panel input:focus-visible,
+.spribe-bet-panel input:active,
+.spribe-bet-card input:focus,
+.spribe-bet-card input:focus-visible,
+.spribe-bet-card input:active,
+.spribe-stepper-box input:focus,
+.spribe-stepper-box input:focus-visible,
+.spribe-stepper-box input:active,
+.auto-multiplier-box input:focus,
+.auto-multiplier-box input:focus-visible,
+.auto-multiplier-box input:active {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent !important;
 }
 
 .auto-x {
@@ -762,8 +830,9 @@
 
 .summary-left {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
 }
 
 .summary-avatar-cluster {

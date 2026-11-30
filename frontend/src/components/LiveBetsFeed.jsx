@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 
 const TABS = [
   { key: 'all', label: 'All Bets' },
@@ -39,13 +39,56 @@ export function LiveBetsFeed({
   const [activeTab, setActiveTab] = useState('all');
   const [topSort, setTopSort] = useState('win');
 
-  const sortedTopBets = [...topBets].sort((a, b) =>
-    topSort === 'x'
-      ? Number(b.cashOutMultiplier) - Number(a.cashOutMultiplier)
-      : Number(b.payout) - Number(a.payout),
+  const sortedTopBets = useMemo(
+    () =>
+      [...topBets].sort((a, b) =>
+        topSort === 'x'
+          ? Number(b.cashOutMultiplier) - Number(a.cashOutMultiplier)
+          : Number(b.payout) - Number(a.payout),
+      ),
+    [topBets, topSort],
   );
 
-  const rows = activeTab === 'all' ? allBets : activeTab === 'previous' ? previousBets : sortedTopBets;
+  // Dynamic sort: User first, then most recent / highest cashouts at the top, then waiting bets
+  const sortedAllBets = useMemo(() => {
+    return [...allBets].sort((a, b) => {
+      if (a.isYou) return -1;
+      if (b.isYou) return 1;
+
+      const aCashed = a.cashOutMultiplier !== null && Number(a.cashOutMultiplier) > 0;
+      const bCashed = b.cashOutMultiplier !== null && Number(b.cashOutMultiplier) > 0;
+
+      if (aCashed && !bCashed) return -1;
+      if (!aCashed && bCashed) return 1;
+
+      if (aCashed && bCashed) {
+        return Number(b.cashOutMultiplier) - Number(a.cashOutMultiplier);
+      }
+
+      return 0;
+    });
+  }, [allBets]);
+
+  const sortedPrevBets = useMemo(() => {
+    return [...previousBets].sort((a, b) => {
+      if (a.isYou) return -1;
+      if (b.isYou) return 1;
+
+      const aCashed = a.cashOutMultiplier !== null && Number(a.cashOutMultiplier) > 0;
+      const bCashed = b.cashOutMultiplier !== null && Number(b.cashOutMultiplier) > 0;
+
+      if (aCashed && !bCashed) return -1;
+      if (!aCashed && bCashed) return 1;
+
+      if (aCashed && bCashed) {
+        return Number(b.cashOutMultiplier) - Number(a.cashOutMultiplier);
+      }
+
+      return 0;
+    });
+  }, [previousBets]);
+
+  const rows = activeTab === 'all' ? sortedAllBets : activeTab === 'previous' ? sortedPrevBets : sortedTopBets;
   const currentTotal = activeTab === 'previous' && previousStats ? previousStats.totalCount : stats.totalCount;
   const currentRevealed = activeTab === 'previous' && previousStats ? previousStats.revealedCount : stats.revealedCount;
   const currentWin = activeTab === 'previous' && previousStats ? previousStats.totalWin : stats.totalWin;
@@ -107,9 +150,9 @@ export function LiveBetsFeed({
                 );
               })}
             </div>
-            <div className="summary-count-block">
+            <div className="summary-count-block" title="Total Bets / Cashed Out" aria-label="Total bets / Cashed out">
               <span className="summary-count-num">
-                {Number(currentRevealed).toLocaleString()} / {Number(currentTotal).toLocaleString()}
+                {Number(currentTotal).toLocaleString()} / {Number(currentRevealed).toLocaleString()}
               </span>
             </div>
           </div>

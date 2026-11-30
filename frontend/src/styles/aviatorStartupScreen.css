@@ -143,16 +143,11 @@
 
 /* ═══ MIDDLE: RED LOADING PROGRESS BAR ═══ */
 .spribe-startup-progress-wrap {
-  position: absolute;
-  top: 136px;
-  left: 50%;
-  transform: translateX(-50%);
   width: 100%;
   max-width: 440px;
+  margin: 18px 0 14px 0;
   padding: 0 16px;
   box-sizing: border-box;
-  z-index: 15;
-  pointer-events: none;
 }
 
 .spribe-startup-progress-track {
@@ -175,7 +170,7 @@
 /* ═══ BOTTOM: SPRIBE OFFICIAL GAME BADGE ═══ */
 .spribe-official-game-card {
   width: 200px;
-  margin-top: 48px;
+  margin-top: 0;
   background: linear-gradient(180deg, #1a2a19 0%, #111e10 100%);
   border: 1.5px solid #2e4a2c;
   border-radius: 18px;
@@ -285,12 +280,12 @@
   }
 
   .spribe-startup-progress-wrap {
-    top: 136px;
+    margin: 14px 0 10px 0;
   }
 
   .spribe-official-game-card {
     width: 180px;
-    margin-top: 48px;
+    margin-top: 0;
     padding: 12px 14px 10px;
   }
 

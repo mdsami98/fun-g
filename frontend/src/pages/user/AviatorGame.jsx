@@ -11,6 +11,7 @@ import { AviatorStartupScreen } from '../../components/AviatorStartupScreen';
 import { Icon } from '../../components/Icon';
 import { buildFlightPath } from './flightPath';
 import planePng from '../../images/plane.png';
+import aviatorTextLogo from '../../images/aviator_text_logo.png';
 import '../../styles/userTheme.css';
 import '../../styles/aviatorTheme.css';
 
@@ -244,7 +245,7 @@ export function AviatorGame() {
       <header className="spribe-topbar">
         <div className="topbar-left">
           <Link to="/" className="spribe-logo" aria-label="Aviator Home">
-            <span className="logo-script">Aviator</span>
+            <img src={aviatorTextLogo} alt="Aviator" className="spribe-logo-img" />
           </Link>
         </div>
 
@@ -374,7 +375,7 @@ export function AviatorGame() {
                 <span className="w-avatar" style={{ backgroundColor: '#818cf8' }}>M</span>
               </div>
               <span className="watchers-count-text">
-                {(feed.stats.totalCount || 850).toLocaleString()}
+                {(feed.stats.totalCount || 2150).toLocaleString()}
               </span>
             </div>
           </div>

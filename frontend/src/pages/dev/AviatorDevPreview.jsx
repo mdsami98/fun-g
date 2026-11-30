@@ -4,6 +4,7 @@ import { FlightPlane } from '../../components/FlightPlane';
 import { AviatorStartupScreen } from '../../components/AviatorStartupScreen';
 import { SpribeBetPanel } from '../../components/SpribeBetPanel';
 import { buildFlightPath } from '../user/flightPath';
+import aviatorTextLogo from '../../images/aviator_text_logo.png';
 import '../../styles/aviatorTheme.css';
 import '../../styles/aviatorDevPreview.css';
 
@@ -198,11 +199,12 @@ export function AviatorDevPreview() {
     };
   }, [betState1, betAmount1, multiplier]);
 
-  // Simulated dynamic round stats (max 1300 bets, max 7 lac BDT)
-  const previewTotalCount = 1148;
-  const previewRatio = Math.min(0.98, 1 - Math.exp(-0.72 * (Math.max(1, multiplier) - 1)));
-  const previewRevealedCount = phase === 'betting' ? 0 : Math.floor(previewTotalCount * previewRatio);
-  const previewTotalWin = phase === 'betting' ? 0 : Math.min(700000, 485200 * (previewRevealedCount / previewTotalCount));
+  // Simulated dynamic round stats (range 1500 to 5000 bets)
+  const previewTotalCount = 2840;
+  const m = Math.max(1, multiplier);
+  const previewProgress = m <= 1.05 ? 0 : Math.min(0.94, Math.log10(m) / (Math.log10(m) + 0.85));
+  const previewRevealedCount = phase === 'betting' ? 0 : Math.floor(previewTotalCount * previewProgress);
+  const previewTotalWin = phase === 'betting' ? 0 : previewRevealedCount * (160 + 130 * Math.pow(m, 0.65));
 
   return (
     <div className="aviator-preview-page">
@@ -458,7 +460,7 @@ export function AviatorDevPreview() {
           <header className="spribe-topbar">
             <div className="topbar-left">
               <span className="spribe-logo">
-                <span className="logo-script">Aviator</span>
+                <img src={aviatorTextLogo} alt="Aviator" className="spribe-logo-img" />
               </span>
             </div>
 
@@ -491,9 +493,9 @@ export function AviatorDevPreview() {
                       <span className="cluster-avatar" style={{ backgroundColor: '#34d399' }}>S</span>
                       <span className="cluster-avatar" style={{ backgroundColor: '#818cf8' }}>M</span>
                     </div>
-                    <div className="summary-count-block">
+                    <div className="summary-count-block" title="Total Bets / Cashed Out" aria-label="Total bets / Cashed out">
                       <span className="summary-count-num">
-                        {previewRevealedCount.toLocaleString()} / {previewTotalCount.toLocaleString()}
+                        {previewTotalCount.toLocaleString()} / {previewRevealedCount.toLocaleString()}
                       </span>
                     </div>
                   </div>
