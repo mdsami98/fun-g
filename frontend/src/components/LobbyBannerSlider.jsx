@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from './Icon';
+import { BrandLogo } from './BrandLogo';
 
 const DEFAULT_SLIDES = [
   {
@@ -122,8 +123,8 @@ export function LobbyBannerSlider({ slides = DEFAULT_SLIDES }) {
         {/* Main Content Area */}
         <div className="lobby-slide-content">
           <div className="lobby-slide-top-tags">
-            <span className="lobby-slide-brand-badge">
-              <span className="crown-icon">👑</span> CkasH
+            <span className="lobby-slide-brand-badge" style={{ display: 'inline-flex', alignItems: 'center', padding: '3px 8px' }}>
+              <BrandLogo showIcon={true} showText={true} iconHeight={16} textHeight={12} />
             </span>
             {currentSlide.badge && (
               <span className="lobby-slide-hot-badge">{currentSlide.badge}</span>

@@ -1,4 +1,7 @@
 export function MarqueeNotice() {
+  // Temporarily hidden per user request
+  return null;
+
   const noticeText =
     '🎉 CKASH WIN SPECIAL OFFER — Get 100% BONUS on your First Deposit! 💰 Refer a Friend & Get ৳500 Referral Bonus! 🎁 Join • Play • Refer • Enjoy More Rewards!';
 

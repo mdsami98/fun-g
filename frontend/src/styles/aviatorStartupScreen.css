@@ -1,0 +1,304 @@
+/* ============================================================
+   SPRIBE AVIATOR OFFICIAL STARTUP & WAITING SCREEN
+   Pixel-perfect match for UFC | Aviator Official Partners &
+   Spribe Official Game Since 2018
+   ============================================================ */
+
+.spribe-startup-screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  user-select: none;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #ffffff;
+}
+
+/* Fullscreen Initial Launch Mode */
+.spribe-startup-screen.fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #000000;
+  transition: opacity 0.5s ease-out, visibility 0.5s ease-out;
+}
+
+.spribe-startup-screen.fullscreen.fade-out {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Embedded Pre-Round Canvas Stage Mode */
+.spribe-startup-screen.embedded {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+/* Conic Sunburst Ray Backdrop */
+.spribe-startup-rays {
+  position: absolute;
+  inset: -50%;
+  width: 200%;
+  height: 200%;
+  background: repeating-conic-gradient(
+    from -15deg at 50% 50%,
+    rgba(255, 255, 255, 0.032) 0deg 4.2deg,
+    rgba(0, 0, 0, 0.12) 4.2deg 8.4deg
+  );
+  pointer-events: none;
+  animation: spribe-startup-ray-spin 24s linear infinite;
+}
+
+@keyframes spribe-startup-ray-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Center Content Container */
+.spribe-startup-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 540px;
+  padding: 20px;
+  text-align: center;
+}
+
+/* ═══ TOP BRANDING: UFC | AVIATOR ═══ */
+.spribe-startup-top-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.spribe-ufc-aviator-lockup {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+/* UFC Red Official Logo PNG */
+.spribe-ufc-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ufc-logo-png-img {
+  width: 60px;
+  height: 40px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 0 6px rgba(229, 19, 58, 0.4));
+}
+
+/* Vertical Separator Divider */
+.spribe-startup-divider {
+  width: 1.5px;
+  height: 48px;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* Aviator Official Logo PNG */
+.spribe-aviator-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.aviator-logo-png-img {
+  width: 78px;
+  height: 60px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 0 8px rgba(229, 19, 58, 0.5));
+}
+
+/* OFFICIAL PARTNERS */
+.spribe-official-partners-text {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 2.2px;
+  color: #ffffff;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+/* ═══ MIDDLE: RED LOADING PROGRESS BAR ═══ */
+.spribe-startup-progress-wrap {
+  position: absolute;
+  top: 136px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 440px;
+  padding: 0 16px;
+  box-sizing: border-box;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.spribe-startup-progress-track {
+  width: 100%;
+  height: 5px;
+  background: #202126;
+  border-radius: 999px;
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.spribe-startup-progress-fill {
+  height: 100%;
+  background: #e5133a;
+  box-shadow: 0 0 10px rgba(229, 19, 58, 0.8);
+  border-radius: 999px;
+  will-change: width;
+}
+
+/* ═══ BOTTOM: SPRIBE OFFICIAL GAME BADGE ═══ */
+.spribe-official-game-card {
+  width: 200px;
+  margin-top: 48px;
+  background: linear-gradient(180deg, #1a2a19 0%, #111e10 100%);
+  border: 1.5px solid #2e4a2c;
+  border-radius: 18px;
+  padding: 14px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Spribe Dot-Vortex Header */
+.spribe-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.spribe-vortex-icon {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vortex-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.spribe-brand-name {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: #ffffff;
+  line-height: 1;
+}
+
+/* Official Game Pill */
+.spribe-pill-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1.5px solid rgba(255, 255, 255, 0.6);
+  border-radius: 12px;
+  padding: 4px 12px;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.pill-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+  letter-spacing: 0.2px;
+}
+
+.pill-check-circle {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #22c55e;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  box-shadow: 0 0 6px rgba(34, 197, 94, 0.6);
+}
+
+/* Since 2018 */
+.spribe-since-text {
+  font-size: 12px;
+  font-weight: 500;
+  color: #8ea68b;
+  letter-spacing: 0.3px;
+}
+
+/* Responsive Scaling for Mobile Screens */
+@media (max-width: 600px) {
+  .spribe-startup-content {
+    max-width: 100%;
+    padding: 14px;
+  }
+
+  .ufc-logo-png-img {
+    width: 60px;
+    height: 40px;
+  }
+
+  .spribe-startup-divider {
+    height: 36px;
+  }
+
+  .aviator-logo-png-img {
+    width: 62px;
+    height: 48px;
+  }
+
+  .spribe-official-partners-text {
+    font-size: 13px;
+    letter-spacing: 1.8px;
+  }
+
+  .spribe-startup-progress-wrap {
+    top: 136px;
+  }
+
+  .spribe-official-game-card {
+    width: 180px;
+    margin-top: 48px;
+    padding: 12px 14px 10px;
+  }
+
+  .spribe-brand-name {
+    font-size: 15px;
+  }
+
+  .pill-text {
+    font-size: 12px;
+  }
+}

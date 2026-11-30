@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Icon } from './Icon';
+import { BrandLogo } from './BrandLogo';
 
 export function SideDrawerMenu({ isOpen, onClose, onOpenSpin, onOpenSupport, onOpenPromo }) {
   const { user, isAuthenticated, logout } = useAuth();
@@ -32,8 +33,16 @@ export function SideDrawerMenu({ isOpen, onClose, onOpenSpin, onOpenSupport, onO
         aria-label="Navigation Menu"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Drawer Header */}
-        <div className="drawer-header">
+        {/* Drawer Brand Bar */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', paddingBottom: '10px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
+          <BrandLogo iconHeight={26} textHeight={17} />
+          <button type="button" className="drawer-close-btn" onClick={onClose} aria-label="Close menu">
+            ✕
+          </button>
+        </div>
+
+        {/* Drawer User Info Header */}
+        <div className="drawer-header" style={{ borderBottom: 'none', marginBottom: '12px', paddingBottom: 0 }}>
           <div className="drawer-user-info">
             <div className="drawer-avatar">
               {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
@@ -47,9 +56,6 @@ export function SideDrawerMenu({ isOpen, onClose, onOpenSpin, onOpenSupport, onO
               </div>
             </div>
           </div>
-          <button type="button" className="drawer-close-btn" onClick={onClose} aria-label="Close menu">
-            ✕
-          </button>
         </div>
 
         {/* Balance Card */}

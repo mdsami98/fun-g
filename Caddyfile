@@ -1,8 +1,54 @@
-# Caddy gets free HTTPS certificates automatically. WebSockets work out of the box.
-{$APP_DOMAIN} {
-	reverse_proxy frontend:80
+:80 {
+	# API routes to backend
+	handle /auth/* {
+		reverse_proxy backend:1001
+	}
+	handle /game/* {
+		reverse_proxy backend:1001
+	}
+	handle /wallet/* {
+		reverse_proxy backend:1001
+	}
+	handle /agencies/* {
+		reverse_proxy backend:1001
+	}
+	handle /users/* {
+		reverse_proxy backend:1001
+	}
+	handle /chat/* {
+		reverse_proxy backend:1001
+	}
+	handle /notifications/* {
+		reverse_proxy backend:1001
+	}
+	handle /vip/* {
+		reverse_proxy backend:1001
+	}
+	handle /daily-spin/* {
+		reverse_proxy backend:1001
+	}
+	handle /promo-codes/* {
+		reverse_proxy backend:1001
+	}
+	handle /reward-cards/* {
+		reverse_proxy backend:1001
+	}
+	handle /referrals/* {
+		reverse_proxy backend:1001
+	}
+	handle /health/* {
+		reverse_proxy backend:1001
+	}
+	handle /socket.io/* {
+		reverse_proxy backend:1001
+	}
+
+	# Frontend static files fallback
+	handle {
+		reverse_proxy frontend:80
+	}
 }
 
-{$API_DOMAIN} {
+http://:1001 {
 	reverse_proxy backend:1001
 }

@@ -10,6 +10,7 @@ import { LuckySpinModal } from '../../components/LuckySpinModal';
 import { UserSupportChatModal } from '../../components/UserSupportChatModal';
 import { RedeemPromoModal } from '../../components/RedeemPromoModal';
 import { Icon } from '../../components/Icon';
+import { BrandLogo } from '../../components/BrandLogo';
 
 
 import '../../styles/userTheme.css';
@@ -100,47 +101,13 @@ export function UserLayout() {
 
             <Link
               to="/"
-              className="truncate"
+              className="flex items-center active:opacity-85 transition-opacity"
               style={{
-                maxWidth: '150px',
                 textDecoration: 'none',
-                filter:
-                  'drop-shadow(rgb(109, 74, 0) 0px 1px 0px) drop-shadow(rgb(61, 38, 0) 0px 2px 0px) drop-shadow(rgba(0, 0, 0, 0.6) 0px 3px 4px)',
               }}
-              aria-label="CkasH — home"
+              aria-label="TKWIN09 — Home"
             >
-              <span
-                style={{
-                  display: 'inline-block',
-                  fontFamily: '"Trajan Pro", Cinzel, "Palatino Linotype", Palatino, Georgia, serif',
-                  fontWeight: 700,
-                  fontSize: '22px',
-                  letterSpacing: '1px',
-                  lineHeight: 1.1,
-                  background:
-                    'linear-gradient(rgb(255, 251, 232) 0%, rgb(255, 237, 174) 20%, rgb(249, 205, 69) 42%, rgb(181, 126, 16) 58%, rgb(255, 223, 125) 78%, rgb(122, 77, 0) 100%)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                }}
-              >
-                Ck
-              </span>
-              <span
-                style={{
-                  display: 'inline-block',
-                  fontFamily: '"Trajan Pro", Cinzel, "Palatino Linotype", Palatino, Georgia, serif',
-                  fontWeight: 700,
-                  fontSize: '22px',
-                  letterSpacing: '1px',
-                  lineHeight: 1.1,
-                  background:
-                    'linear-gradient(rgb(255, 251, 232) 0%, rgb(255, 237, 174) 20%, rgb(249, 205, 69) 42%, rgb(181, 126, 16) 58%, rgb(255, 223, 125) 78%, rgb(122, 77, 0) 100%)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                }}
-              >
-                asH
-              </span>
+              <BrandLogo iconHeight={28} textHeight={18} />
             </Link>
           </div>
 
@@ -162,7 +129,6 @@ export function UserLayout() {
                 style={{
                   background: 'rgba(0, 0, 0, 0.45)',
                   color: 'rgb(248, 193, 21)',
-                  border: '1px solid rgba(248, 193, 21, 0.35)',
                   minWidth: '60px',
                   textAlign: 'center',
                   textDecoration: 'none',
@@ -179,7 +145,6 @@ export function UserLayout() {
                   width: '32px',
                   height: '32px',
                   borderRadius: '50%',
-                  border: '1.5px solid rgba(248, 193, 21, 0.6)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',

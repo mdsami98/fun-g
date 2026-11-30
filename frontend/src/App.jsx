@@ -25,6 +25,7 @@ import { AgencySupportChat } from './pages/agency/AgencySupportChat';
 import { AgencyPromoCodes } from './pages/agency/AgencyPromoCodes';
 import { AgencyRewardCards } from './pages/agency/AgencyRewardCards';
 import { CrashChartPreview } from './pages/dev/CrashChartPreview';
+import { AviatorDevPreview } from './pages/dev/AviatorDevPreview';
 
 
 import { ReferralsPage } from './pages/user/ReferralsPage';
@@ -37,6 +38,7 @@ function App() {
       <AuthProvider>
         <Routes>
           <Route path="/crash-chart" element={<CrashChartPreview />} />
+          <Route path="/aviator-preview" element={<AviatorDevPreview />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/" element={<UserLayout />}>

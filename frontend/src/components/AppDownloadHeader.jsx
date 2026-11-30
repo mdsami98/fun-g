@@ -1,6 +1,9 @@
 import { useState } from 'react';
 
 export function AppDownloadHeader() {
+  // Temporarily hidden per user request
+  return null;
+
   const [dismissed, setDismissed] = useState(false);
   const isInsideNativeApp = typeof window !== 'undefined' && Boolean(window.ReactNativeWebView);
 

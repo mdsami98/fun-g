@@ -17,7 +17,7 @@ export function validateRegister({ name, phone, agencyCode, referralCode, passwo
   if (!name.trim()) errors.name = 'Enter your full name.';
   if (!phone.trim()) errors.phone = 'Enter your phone number.';
   else if (!PHONE_PATTERN.test(phone.trim()))
-    errors.phone = 'Use 10–15 digits, optionally starting with +, e.g. +8801712345678.';
+    errors.phone = 'Use an 11-digit phone number, e.g. 01712345678.';
   if (!agencyCode?.trim() && !referralCode?.trim())
     errors.agencyCode = 'Enter an agency code or referral invitation code.';
   if (password.length < PASSWORD_MIN)

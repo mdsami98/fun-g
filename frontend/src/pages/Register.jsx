@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { api, ApiError } from '../api/client';
 import { FormAlert, FormField } from '../components/FormField';
 import { Icon } from '../components/Icon';
+import { BrandLogo } from '../components/BrandLogo';
 import { firstInvalid, PASSWORD_MIN, validateRegister } from '../lib/validation';
 import '../styles/userTheme.css';
 
@@ -106,10 +107,9 @@ export function Register() {
         <main className="u-auth-page">
           <div className="u-auth-card">
             <div className="u-auth-header">
-              <h1 className="u-auth-logo">
-                <Icon name="game-controller" weight="fill" size={30} />
-                AVIATOR
-              </h1>
+              <div className="u-auth-brand-wrap" style={{ display: 'flex', justifyContent: 'center', marginBottom: '6px' }}>
+                <BrandLogo iconHeight={38} textHeight={24} />
+              </div>
               <div className="u-auth-subtitle">Create your account</div>
             </div>
 
@@ -173,8 +173,8 @@ export function Register() {
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"
-                  placeholder="+8801712345678"
-                  hint="10–15 digits, optionally starting with +"
+                  placeholder="01712345678"
+                  hint="11 digits, e.g. 01712345678"
                   {...bind('phone')}
                 />
                 {!referralMeta && (

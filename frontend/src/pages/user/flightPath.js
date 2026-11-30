@@ -171,35 +171,40 @@ export function buildFlightPath(multiplier, w, h, elapsedSec = 0) {
     ? elapsedSec
     : Math.sqrt(Math.max(0, (Number(multiplier || 1) - 1) / 0.022));
 
-  // Floating wave activates smoothly as multiplier approaches cruising altitude (~1.35x - 2.10x)
-  const waveWeight = Math.min(1, Math.max(0, (Number(multiplier || 1) - 1.35) / 0.75));
+  // Floating wave activates smoothly as multiplier approaches cruising altitude (~1.30x - 2.00x)
+  const waveWeight = Math.min(1, Math.max(0, (Number(multiplier || 1) - 1.30) / 0.70));
 
-  // Organic dual-sine wave: main wave + gentle natural undertone
-  const baseAmpY = Math.min(18, Math.max(10, h * 0.052));
-  const baseAmpX = Math.min(8, Math.max(3, w * 0.015));
+  // Natural wide cruising altitude swoop:
+  // Base cruising altitude is ~36% of canvas height above the floor
+  const midAlt = h * 0.36;
+  // High-to-low altitude swing: ~18% of canvas height (swings between ~18% and ~54% of canvas height)
+  const altAmp = h * 0.18;
+  // Wave phase: cycle period is ~4.4 seconds (smooth climb -> crest -> swoop down -> trough)
+  const wavePhase = (tSec - 1.8) * 1.35;
+  const cruiseAlt = midAlt + altAmp * Math.sin(wavePhase);
 
-  const waveY = (
-    Math.sin(tSec * 2.2) * (baseAmpY * 0.82) +
-    Math.sin(tSec * 1.1) * (baseAmpY * 0.22)
-  ) * waveWeight;
+  // Takeoff climb altitude: tied to forward horizontal travel (shifted.fx)
+  // This ensures the plane accelerates down the runway forward before climbing,
+  // keeping the initial takeoff climb angle at a gentle, realistic ~12°-18° (never 50°)!
+  const takeoffAlt = 18 + (midAlt - 18) * Math.pow(shifted.fx, 1.4);
+  const currentAlt = (1 - waveWeight) * takeoffAlt + waveWeight * cruiseAlt;
 
-  const waveX = (
-    Math.cos(tSec * 1.7) * baseAmpX
-  ) * waveWeight;
+  // Horizontal position: climbs rightwards to ~80% across the canvas
+  const maxX = Math.min(w - 75, (w - origin.x) * 0.80);
+  const waveBreathX = Math.cos(wavePhase) * (w * 0.015) * waveWeight;
+  const rawTipX = origin.x + maxX * shifted.fx + waveBreathX;
+  const rawTipY = origin.y - currentAlt;
 
-  const rawTipX = origin.x + spanX * shifted.fx + waveX;
-  const rawTipY = origin.y - spanY * shifted.fy + waveY;
-
-  // Constrain tip safely inside canvas margins so the plane NEVER flies out of bounds during flight
+  // Constrain tip safely inside canvas margins so the plane NEVER flies out of bounds
   const tip = {
-    x: Math.min(w - 70, Math.max(origin.x + 25, rawTipX)),
-    y: Math.min(origin.y - 25, Math.max(45, rawTipY)),
+    x: Math.min(w - 75, Math.max(origin.x + 25, rawTipX)),
+    y: Math.min(origin.y - 18, Math.max(45, rawTipY)),
   };
 
-  // Dynamic control point: flexes smoothly with the plane's wave motion
+  // Dynamic control point: creates a natural, sweeping parabolic Bézier curve
   const control = {
-    x: origin.x + (tip.x - origin.x) * CTRL_X,
-    y: origin.y - (origin.y - tip.y) * CTRL_Y,
+    x: origin.x + (tip.x - origin.x) * 0.50,
+    y: origin.y - (origin.y - tip.y) * 0.28,
   };
 
   const fallbackDirForRibbon = takeoffDir(w, h, origin);
@@ -259,11 +264,14 @@ export function buildFlightPath(multiplier, w, h, elapsedSec = 0) {
     ` L ${fmt(notch.x)} ${fmt(notch.y)}` +
     ` L ${fmt(wingB.x)} ${fmt(wingB.y)} Z`;
 
-  // Dynamic pitch tilt matching wave vertical motion
-  // Pitch rises slightly on up-swell and flattens slightly on down-swell
-  const baseAngle = (Math.atan2(-dir.y, dir.x) * 180) / Math.PI;
-  const pitchWave = -Math.cos(tSec * 2.2) * 4.5 * waveWeight;
-  const angle = Math.max(6, Math.min(26, baseAngle + pitchWave));
+  // Dynamic pitch tilt matching aerodynamic flight physics:
+  // Base level pitch is ~5.5°
+  // When climbing / cresting (cos(wavePhase) > 0), nose tilts gently up (+8° to +10°)
+  // When swooping down (cos(wavePhase) < 0), nose flattens out (+2° to +4°)
+  // During initial takeoff, nose stays steady at ~5.5°
+  const climbRate = Math.cos(wavePhase);
+  const visualPitch = Math.max(2, Math.min(10.5, 5.5 + climbRate * 4.0 * waveWeight));
+  const angle = visualPitch;
 
   return { ribbonD, curveD, areaD, arrowD, tip, angle };
 }

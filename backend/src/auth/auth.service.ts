@@ -16,6 +16,14 @@ import { LoginDto } from './dto/login.dto';
 import { User } from '../users/entities/user.entity';
 import { Agency } from '../agencies/entities/agency.entity';
 
+function normalizePhone(phone: string): string {
+  const cleaned = phone.trim().replace(/[\s-]/g, '');
+  if (cleaned.startsWith('+880')) return cleaned.slice(3);
+  if (cleaned.startsWith('880')) return cleaned.slice(2);
+  if (cleaned.startsWith('+88')) return cleaned.slice(3);
+  return cleaned;
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -44,7 +52,11 @@ export class AuthService {
       throw new BadRequestException('Invalid or inactive agency');
     }
 
-    const existing = await this.usersService.findByPhone(dto.phone);
+    const cleanPhone = normalizePhone(dto.phone);
+    const existing =
+      (await this.usersService.findByPhone(cleanPhone)) ||
+      (await this.usersService.findByPhone('+88' + cleanPhone)) ||
+      (await this.usersService.findByPhone(dto.phone));
     if (existing) {
       throw new ConflictException('Phone number already registered');
     }
@@ -53,7 +65,7 @@ export class AuthService {
 
     const user = await this.dataSource.transaction(async (manager) => {
       const newUser = manager.create(User, {
-        phone: dto.phone,
+        phone: cleanPhone,
         password: passwordHash,
         name: dto.name,
         role: UserRole.USER,
@@ -77,7 +89,14 @@ export class AuthService {
   }
 
   async login(dto: LoginDto): Promise<{ accessToken: string; user: User }> {
-    const user = await this.usersService.findByPhone(dto.phone);
+    const cleanPhone = normalizePhone(dto.phone);
+    let user = await this.usersService.findByPhone(cleanPhone);
+    if (!user) {
+      user = await this.usersService.findByPhone('+88' + cleanPhone);
+    }
+    if (!user) {
+      user = await this.usersService.findByPhone(dto.phone);
+    }
     if (!user) {
       throw new UnauthorizedException('Invalid phone number or password');
     }

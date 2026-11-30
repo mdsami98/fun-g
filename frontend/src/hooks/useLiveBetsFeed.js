@@ -41,20 +41,44 @@ function generateDummies() {
 
 const YOU_AVATAR = '🧑';
 const SESSION_TOP_CAP = 50;
+const MIN_ROUND_BETS = 35;
+const MAX_ROUND_BETS = 85;
+const MAX_TOTAL_WIN_BDT = 85000;
+
+function generateRoundConfig() {
+  const totalCount = Math.floor(MIN_ROUND_BETS + Math.random() * (MAX_ROUND_BETS - MIN_ROUND_BETS + 1));
+  const maxWinCap = Math.floor(25000 + Math.random() * (MAX_TOTAL_WIN_BDT - 25000 + 1));
+  return { totalCount, maxWinCap };
+}
 
 export function useLiveBetsFeed(game) {
   const [allBets, setAllBets] = useState(() => generateDummies());
   const [previousBets, setPreviousBets] = useState([]);
   const [previousCrashPoint, setPreviousCrashPoint] = useState(null);
   const [sessionTopBets, setSessionTopBets] = useState([]);
+  const [roundConfig, setRoundConfig] = useState(() => generateRoundConfig());
+  const [previousRoundStats, setPreviousRoundStats] = useState(() => {
+    const prevTotal = Math.floor(45 + Math.random() * 30);
+    const prevRevealed = Math.floor(prevTotal * (0.65 + Math.random() * 0.22));
+    const prevWin = Math.floor(18000 + Math.random() * 25000);
+    return {
+      revealedCount: prevRevealed,
+      totalCount: prevTotal,
+      totalWin: prevWin.toFixed(2),
+    };
+  });
+  const [frozenStats, setFrozenStats] = useState(null);
+
   const lastRoundIdRef = useRef(game.roundId);
   const lastPhaseRef = useRef(game.phase);
 
-  // 1. New round -> fresh dummy pool
+  // 1. New round -> fresh dummy pool and fresh round configuration
   useEffect(() => {
     if (game.roundId && game.roundId !== lastRoundIdRef.current) {
       lastRoundIdRef.current = game.roundId;
       setAllBets(generateDummies());
+      setRoundConfig(generateRoundConfig());
+      setFrozenStats(null);
     }
   }, [game.roundId]);
 
@@ -98,12 +122,23 @@ export function useLiveBetsFeed(game) {
     });
   }, [game.myBet]);
 
-  // 4. Freeze the final list into "previous", and fold its winners into the
-  // session-wide top-wins leaderboard, the moment the round crashes
+  // 4. Freeze final round list and stats when round crashes
   useEffect(() => {
     if (game.phase === 'crashed' && lastPhaseRef.current !== 'crashed') {
       setPreviousBets(allBets);
       setPreviousCrashPoint(game.crashPoint);
+
+      const m = Math.max(1, Number(game.crashPoint ?? game.multiplier ?? 1));
+      const ratio = Math.min(0.98, 1 - Math.exp(-0.72 * (m - 1)));
+      const finalRevealed = Math.min(roundConfig.totalCount, Math.floor(roundConfig.totalCount * ratio));
+      const finalWinVal = Math.min(MAX_TOTAL_WIN_BDT, roundConfig.maxWinCap * (finalRevealed / roundConfig.totalCount));
+      const snap = {
+        revealedCount: finalRevealed,
+        totalCount: roundConfig.totalCount,
+        totalWin: finalWinVal.toFixed(2),
+      };
+      setFrozenStats(snap);
+      setPreviousRoundStats(snap);
 
       const roundMax = game.crashPoint;
       const winners = allBets
@@ -115,22 +150,40 @@ export function useLiveBetsFeed(game) {
           [...prev, ...winners].sort((a, b) => Number(b.payout) - Number(a.payout)).slice(0, SESSION_TOP_CAP),
         );
       }
+    } else if (game.phase === 'betting') {
+      setFrozenStats(null);
     }
     lastPhaseRef.current = game.phase;
-  }, [game.phase, allBets, game.crashPoint, game.roundId]);
+  }, [game.phase, allBets, game.crashPoint, game.roundId, roundConfig]);
 
-  const revealedCount = allBets.filter((b) => b.cashOutMultiplier !== null).length;
-  const totalWin = allBets.reduce((sum, b) => sum + (b.payout ? Number(b.payout) : 0), 0);
+  // Calculate live revealed count and total win BDT
+  let liveRevealedCount = 0;
+  let liveTotalWin = '0.00';
+
+  if (frozenStats) {
+    liveRevealedCount = frozenStats.revealedCount;
+    liveTotalWin = frozenStats.totalWin;
+  } else if (game.phase === 'running') {
+    const m = Math.max(1, Number(game.multiplier || 1));
+    const ratio = Math.min(0.98, 1 - Math.exp(-0.72 * (m - 1)));
+    liveRevealedCount = Math.min(roundConfig.totalCount, Math.floor(roundConfig.totalCount * ratio));
+    const winVal = Math.min(MAX_TOTAL_WIN_BDT, roundConfig.maxWinCap * (liveRevealedCount / roundConfig.totalCount));
+    liveTotalWin = winVal.toFixed(2);
+  } else if (game.phase === 'betting') {
+    liveRevealedCount = 0;
+    liveTotalWin = '0.00';
+  }
 
   return {
     allBets,
     previousBets,
     previousCrashPoint,
+    previousStats: previousRoundStats,
     topBets: sessionTopBets,
     stats: {
-      revealedCount,
-      totalCount: allBets.length,
-      totalWin: totalWin.toFixed(2),
+      revealedCount: liveRevealedCount,
+      totalCount: roundConfig.totalCount,
+      totalWin: liveTotalWin,
     },
   };
 }

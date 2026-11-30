@@ -7,6 +7,7 @@ import { AuthPromptModal } from '../../components/AuthPromptModal';
 import { LiveBetsFeed } from '../../components/LiveBetsFeed';
 import { SpribeBetPanel } from '../../components/SpribeBetPanel';
 import { FlightPlane } from '../../components/FlightPlane';
+import { AviatorStartupScreen } from '../../components/AviatorStartupScreen';
 import { Icon } from '../../components/Icon';
 import { buildFlightPath } from './flightPath';
 import planePng from '../../images/plane.png';
@@ -40,11 +41,18 @@ export function AviatorGame() {
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [showStartup, setShowStartup] = useState(true);
 
   useEffect(() => {
     const interval = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(interval);
   }, []);
+
+  useEffect(() => {
+    if (game.phase === 'running' || game.phase === 'crashed') {
+      setShowStartup(false);
+    }
+  }, [game.phase]);
 
   const countdownSeconds = useMemo(() => {
     if (game.phase !== 'betting' || !game.bettingClosesAt) return null;
@@ -58,6 +66,12 @@ export function AviatorGame() {
     const total = Math.max(remaining, DEFAULT_BETTING_MS);
     return { remaining, total, from: total ? remaining / total : 0 };
   }, [game.phase, game.bettingClosesAt]);
+
+  const bettingTargetTime = useMemo(() => {
+    if (game.phase !== 'betting') return null;
+    if (game.bettingClosesAt) return new Date(game.bettingClosesAt).getTime();
+    return Date.now() + DEFAULT_BETTING_MS;
+  }, [game.phase, game.roundId, game.bettingClosesAt]);
 
   const [smoothMultiplier, setSmoothMultiplier] = useState('1.00');
   const [flightTime, setFlightTime] = useState(0);
@@ -116,9 +130,52 @@ export function AviatorGame() {
   const planeTransform = useMemo(() => {
     if (!path) return '';
     const size = Math.min(PLANE_MAX, Math.max(PLANE_MIN, canvasSize.w * PLANE_WIDTH_RATIO));
-    const dynamicTilt = path.angle ?? 14;
+    // Compensate for the ~14deg upward pitch built into plane.png artwork
+    const dynamicTilt = (path.angle ?? 6) - 14;
     return `translate(${path.tip.x.toFixed(2)} ${path.tip.y.toFixed(2)}) rotate(${(-dynamicTilt).toFixed(2)}) scale(${(size / 100).toFixed(3)})`;
   }, [path, canvasSize.w]);
+
+  // Expose DevTools console inspection helper
+  useEffect(() => {
+    window.__AVIATOR_PLANE__ = {
+      setRotate: (deg) => {
+        document.getElementById('spribe-flying-plane')?.style.setProperty('--plane-custom-rot', `${deg}deg`);
+        console.log(`✈️ [Aviator] Plane rotation set to ${deg}deg`);
+      },
+      setOffset: (x, y) => {
+        if (x !== undefined) document.getElementById('spribe-flying-plane')?.style.setProperty('--plane-custom-x', `${x}px`);
+        if (y !== undefined) document.getElementById('spribe-flying-plane')?.style.setProperty('--plane-custom-y', `${y}px`);
+        console.log(`✈️ [Aviator] Plane offset set to (${x ?? 0}px, ${y ?? 0}px)`);
+      },
+      setScale: (s) => {
+        document.getElementById('spribe-flying-plane')?.style.setProperty('--plane-custom-scale', `${s}`);
+        console.log(`✈️ [Aviator] Plane scale set to ${s}`);
+      },
+      reset: () => {
+        const el = document.getElementById('spribe-flying-plane');
+        if (el) {
+          el.style.removeProperty('--plane-custom-rot');
+          el.style.removeProperty('--plane-custom-x');
+          el.style.removeProperty('--plane-custom-y');
+          el.style.removeProperty('--plane-custom-scale');
+        }
+        console.log('✈️ [Aviator] Plane custom styles reset to default');
+      },
+      getCss: () => {
+        const el = document.getElementById('spribe-flying-plane');
+        if (!el) return 'Element #spribe-flying-plane not found';
+        return {
+          '--plane-custom-rot': el.style.getPropertyValue('--plane-custom-rot') || '0deg',
+          '--plane-custom-x': el.style.getPropertyValue('--plane-custom-x') || '0px',
+          '--plane-custom-y': el.style.getPropertyValue('--plane-custom-y') || '0px',
+          '--plane-custom-scale': el.style.getPropertyValue('--plane-custom-scale') || '1',
+        };
+      },
+    };
+    return () => {
+      delete window.__AVIATOR_PLANE__;
+    };
+  }, []);
 
   // Betting Actions
   const handlePlaceBet = async (amount, panelIndex = 1) => {
@@ -175,6 +232,14 @@ export function AviatorGame() {
 
   return (
     <div className="spribe-aviator-root">
+      {/* Official Spribe UFC Launch Splash Screen */}
+      {showStartup && (
+        <AviatorStartupScreen
+          mode="fullscreen"
+          onComplete={() => setShowStartup(false)}
+        />
+      )}
+
       {/* ═══ TOP NAVBAR ═══ */}
       <header className="spribe-topbar">
         <div className="topbar-left">
@@ -237,33 +302,14 @@ export function AviatorGame() {
             {/* Dark Sunburst Rays radiating from bottom-left corner */}
             <div className="spribe-canvas-rays" />
 
-            {/* Waiting / Betting Stage */}
+            {/* Waiting / Betting Stage - Official Spribe UFC Partners Screen */}
             {game.phase === 'betting' && (
-              <div className="spribe-stage-waiting">
-                <div className="waiting-lockup">
-                  <span className="waiting-plane-icon">✈</span>
-                  <span className="waiting-title">WAITING FOR NEXT ROUND</span>
-                </div>
-
-                <div className="spribe-progress-track">
-                  {startBar && (
-                    <div
-                      key={game.roundId}
-                      className="spribe-progress-fill"
-                      style={{
-                        '--from': startBar.from,
-                        animationDuration: `${startBar.remaining}ms`,
-                      }}
-                    />
-                  )}
-                </div>
-
-                {countdownSeconds !== null && (
-                  <div className="waiting-countdown-text">
-                    Takeoff in {countdownSeconds}s
-                  </div>
-                )}
-              </div>
+              <AviatorStartupScreen
+                key={game.roundId || 'betting'}
+                mode="embedded"
+                targetTime={bettingTargetTime}
+                duration={DEFAULT_BETTING_MS}
+              />
             )}
 
             {/* In-Flight Multiplier Curve */}
@@ -323,12 +369,12 @@ export function AviatorGame() {
             {/* Bottom-Right Watchers Badge */}
             <div className="spribe-stage-watchers">
               <div className="watchers-avatar-stack">
-                <span className="w-avatar wa1">🐱</span>
-                <span className="w-avatar wa2">🐶</span>
-                <span className="w-avatar wa3">🦊</span>
+                <span className="w-avatar" style={{ backgroundColor: '#f87171' }}>R</span>
+                <span className="w-avatar" style={{ backgroundColor: '#34d399' }}>S</span>
+                <span className="w-avatar" style={{ backgroundColor: '#818cf8' }}>M</span>
               </div>
               <span className="watchers-count-text">
-                {(feed.stats.totalCount || 2492).toLocaleString()}
+                {(feed.stats.totalCount || 850).toLocaleString()}
               </span>
             </div>
           </div>

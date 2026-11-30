@@ -28,7 +28,14 @@ function Avatar({ handle }) {
   );
 }
 
-export function LiveBetsFeed({ allBets = [], previousBets = [], previousCrashPoint, topBets = [], stats = { revealedCount: 0, totalCount: 0, totalWin: '0.00' } }) {
+export function LiveBetsFeed({
+  allBets = [],
+  previousBets = [],
+  previousCrashPoint,
+  previousStats,
+  topBets = [],
+  stats = { revealedCount: 0, totalCount: 0, totalWin: '0.00' },
+}) {
   const [activeTab, setActiveTab] = useState('all');
   const [topSort, setTopSort] = useState('win');
 
@@ -39,8 +46,9 @@ export function LiveBetsFeed({ allBets = [], previousBets = [], previousCrashPoi
   );
 
   const rows = activeTab === 'all' ? allBets : activeTab === 'previous' ? previousBets : sortedTopBets;
-  const totalCount = stats.totalCount || allBets.length || 2492;
-  const revealedCount = stats.revealedCount || (allBets.length ? Math.min(allBets.length, totalCount) : 2241);
+  const currentTotal = activeTab === 'previous' && previousStats ? previousStats.totalCount : stats.totalCount;
+  const currentRevealed = activeTab === 'previous' && previousStats ? previousStats.revealedCount : stats.revealedCount;
+  const currentWin = activeTab === 'previous' && previousStats ? previousStats.totalWin : stats.totalWin;
 
   return (
     <div className="spribe-bets-sidebar">
@@ -82,21 +90,33 @@ export function LiveBetsFeed({ allBets = [], previousBets = [], previousCrashPoi
         <div className="spribe-feed-summary-bar">
           <div className="summary-left">
             <div className="summary-avatar-cluster">
-              <span className="cluster-avatar a1">🐱</span>
-              <span className="cluster-avatar a2">🐶</span>
-              <span className="cluster-avatar a3">🦊</span>
+              {(rows.length >= 3 ? rows.slice(0, 3) : [{ handle: 'R' }, { handle: 'S' }, { handle: 'M' }]).map((player, idx) => {
+                const handle = player?.handle || (idx === 0 ? 'R' : idx === 1 ? 'S' : 'M');
+                const char = handle.charAt(0).toUpperCase();
+                const colorIndex = (handle.charCodeAt(0) + idx * 3) % AVATAR_COLORS.length;
+                const bg = AVATAR_COLORS[colorIndex];
+                return (
+                  <span
+                    key={player?.id || idx}
+                    className="cluster-avatar"
+                    style={{ backgroundColor: bg }}
+                    aria-hidden="true"
+                  >
+                    {char}
+                  </span>
+                );
+              })}
             </div>
             <div className="summary-count-block">
               <span className="summary-count-num">
-                {revealedCount.toLocaleString()} / {totalCount.toLocaleString()}
+                {Number(currentRevealed).toLocaleString()} / {Number(currentTotal).toLocaleString()}
               </span>
-              <div className="summary-green-indicator" />
             </div>
           </div>
 
           <div className="summary-right">
             <div className="summary-total-win">
-              {Number(stats.totalWin || 327067.55).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              {Number(currentWin || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
             <div className="summary-total-label">TOTAL WIN BDT</div>
           </div>

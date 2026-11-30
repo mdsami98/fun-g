@@ -1,9 +1,66 @@
-node_modules
-dist
-dist-ssr
-coverage
-.env
+# Dependencies & Builds
+node_modules/
+dist/
+dist-ssr/
+build/
+web-build/
+release/
+
+# Mobile App Builds & Binaries (Large files)
+*.apk
+*.aab
+*.ipa
+*.zip
+*.tar
+*.gz
+*.tgz
+*.tar.gz
+
+# Expo & React Native Caches
+.expo/
+**/.expo/
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+*.key
+
+# Database Dumps & Backups
+*.sql
+*.sql.gz
+*.dump
+backups/
+/opt/backups/
+
+# Logs, Debugging & Caches
 *.log
-.DS_Store
-CREDENTIALS.md
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.eslintcache
+*.tsbuildinfo
+.cache/
+**/.cache/
+
+# Test Reports, Playwright Videos & Traces
+test-results/
+playwright-report/
+blob-report/
+coverage/
+
+# Environment Variables & Secrets
+.env
 .env.production
+.env*.local
+CREDENTIALS.md
+*.pem
+*.crt
+
+# OS & IDE Files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.sw?

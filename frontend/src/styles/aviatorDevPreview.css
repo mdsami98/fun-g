@@ -1,0 +1,294 @@
+/* ============================================================
+   AVIATOR STATIC DEV PREVIEW & PLAYGROUND
+   Allows instant state switching, live inspection & tweaking
+   ============================================================ */
+
+.aviator-preview-page {
+  background: #060608;
+  min-height: 100vh;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+}
+
+/* ═══ TOP DEV CONTROL TOOLBAR ═══ */
+.aviator-dev-toolbar {
+  background: #111216;
+  border-bottom: 2px solid #e5133a;
+  padding: 12px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+}
+
+.dev-toolbar-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.dev-title-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dev-title-badge h1 {
+  font-size: 16px;
+  font-weight: 800;
+  margin: 0;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dev-badge-tag {
+  background: #e5133a;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.dev-instruction-note {
+  font-size: 12.5px;
+  color: #9ca3af;
+  margin: 0;
+}
+
+.dev-instruction-note code {
+  background: #1e2026;
+  color: #4ade80;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* Preset Buttons Row */
+.dev-presets-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.dev-preset-btn {
+  background: #1e2026;
+  color: #d1d5db;
+  border: 1px solid #2d3139;
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.dev-preset-btn:hover {
+  background: #2b2e38;
+  color: #ffffff;
+  border-color: #4b5563;
+}
+
+.dev-preset-btn.active {
+  background: #e5133a;
+  color: #ffffff;
+  border-color: #ff2a55;
+  box-shadow: 0 0 12px rgba(229, 19, 58, 0.4);
+}
+
+/* Sliders & Interactive Tweakers */
+.dev-sliders-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+  background: #0d0e12;
+  border: 1px solid #1f2128;
+  border-radius: 8px;
+  padding: 8px 14px;
+}
+
+.dev-slider-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #d1d5db;
+}
+
+.dev-slider-group label {
+  font-weight: 600;
+  color: #9ca3af;
+}
+
+.dev-slider-group input[type="range"] {
+  accent-color: #e5133a;
+  cursor: pointer;
+  width: 130px;
+}
+
+.dev-slider-val {
+  background: #181a20;
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-family: monospace;
+  font-size: 12.5px;
+  color: #38bdf8;
+  font-weight: 700;
+  min-width: 52px;
+  text-align: center;
+}
+
+/* ═══ PREVIEW GAME FRAME CONTAINER ═══ */
+.aviator-preview-stage-wrap {
+  flex: 1;
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+/* Win Announcement Overlay Banner */
+.spribe-win-toast {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, #166534, #22c55e, #166534);
+  color: #ffffff;
+  padding: 8px 22px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 4px 20px rgba(34, 197, 94, 0.5);
+  z-index: 50;
+  animation: winToastPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes winToastPop {
+  from {
+    transform: translateX(-50%) scale(0.7);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(-50%) scale(1);
+    opacity: 1;
+  }
+}
+
+/* ═══ PLANE INSPECTOR TOOLBAR ROW ═══ */
+.dev-plane-inspector-row {
+  background: #14171f;
+  border: 1px solid #232733;
+  border-radius: 8px;
+  padding: 8px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dev-inspector-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dev-inspector-tag {
+  background: #3b82f6;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+
+.dev-inspector-sub {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.dev-inspector-sub code {
+  background: #1e293b;
+  color: #38bdf8;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.dev-inspector-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.dev-freeze-btn,
+.dev-copy-css-btn,
+.dev-reset-btn {
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+  border: none;
+}
+
+.dev-freeze-btn {
+  background: #374151;
+  color: #f3f4f6;
+}
+
+.dev-freeze-btn:hover {
+  background: #4b5563;
+}
+
+.dev-freeze-btn.frozen {
+  background: #ca8a04;
+  color: #000;
+  font-weight: 800;
+}
+
+.dev-copy-css-btn {
+  background: #059669;
+  color: #ffffff;
+}
+
+.dev-copy-css-btn:hover {
+  background: #10b981;
+}
+
+.dev-reset-btn {
+  background: #4b5563;
+  color: #e5e7eb;
+}
+
+.dev-reset-btn:hover {
+  background: #6b7280;
+}
+

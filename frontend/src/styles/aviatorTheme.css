@@ -348,6 +348,28 @@
   pointer-events: none;
 }
 
+/* ═══ CUSTOM DEV INSPECTION & TWEAK HOOKS FOR AVIATOR PLANE ═══ */
+#spribe-flying-plane,
+.aviator-plane {
+  /* Default custom variables: you can inspect this element in Console / DevTools & tweak these live! */
+  --plane-custom-x: 0px;
+  --plane-custom-y: 0px;
+  --plane-custom-rot: 0deg;
+  --plane-custom-scale: 1;
+
+  transform: translate(var(--plane-custom-x, 0px), var(--plane-custom-y, 0px))
+             rotate(var(--plane-custom-rot, 0deg))
+             scale(var(--plane-custom-scale, 1));
+  transform-origin: 0 0;
+  cursor: pointer;
+}
+
+#spribe-plane-img,
+.aviator-plane-img {
+  pointer-events: auto;
+  user-select: none;
+}
+
 /* Bottom Right Watchers Badge */
 .spribe-stage-watchers {
   position: absolute;
@@ -375,10 +397,12 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #27282e;
   font-size: 10px;
+  font-weight: 800;
+  color: #ffffff;
   margin-left: -5px;
   border: 1.5px solid #141518;
+  text-transform: uppercase;
 }
 
 .w-avatar:first-child {
@@ -750,13 +774,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  background: #26282e;
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffffff;
   margin-left: -6px;
   border: 1.5px solid #141518;
+  text-transform: uppercase;
 }
 
 .cluster-avatar:first-child {
@@ -766,20 +792,18 @@
 .summary-count-block {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  justify-content: center;
 }
 
 .summary-count-num {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
   color: #ffffff;
+  line-height: 1.2;
 }
 
 .summary-green-indicator {
-  height: 2px;
-  width: 100%;
-  background: #22c55e;
-  border-radius: 1px;
+  display: none;
 }
 
 .summary-right {
