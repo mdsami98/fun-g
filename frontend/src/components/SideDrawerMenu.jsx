@@ -111,7 +111,7 @@ export function SideDrawerMenu({ isOpen, onClose, onOpenSpin, onOpenSupport, onO
             <span>সকল গেম (All Games)</span>
           </button>
 
-          <button type="button" className="drawer-nav-item highlight" onClick={() => goTo('/aviator')}>
+          <button type="button" className="drawer-nav-item highlight" onClick={() => goTo('/aviator/crash')}>
             <span className="drawer-nav-icon"><Icon name="airplane-tilt" weight="fill" size={20} /></span>
             <span>Aviator ক্র্যাশ গেম</span>
             <span className="drawer-badge hot">HOT</span>

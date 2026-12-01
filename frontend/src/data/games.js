@@ -77,7 +77,7 @@ export const GAMES = [
     "cat": "crash",
     "popular": true,
     "badge": "hot",
-    "to": "/aviator",
+    "to": "/aviator/crash",
     "players": 24500,
     "description": "Fly high and cash out before the supersonic jet crashes!"
   },

@@ -104,7 +104,7 @@ export function Activity() {
           </div>
           <div className="u-empty-state-title">No activity yet</div>
           Your bets and wins will show up here.
-          <Link className="u-text-link" to="/aviator">
+          <Link className="u-text-link" to="/aviator/crash">
             Play Aviator
           </Link>
         </div>

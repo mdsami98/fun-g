@@ -92,9 +92,30 @@ export function useGameSocket(accessToken) {
       setState((s) => ({ ...s, balance }));
     });
 
-    socket.connect();
+    let timer = null;
+    let fallbackTimer = null;
+
+    const connectSocket = () => {
+      if (socketRef.current && !socketRef.current.connected) {
+        socket.connect();
+      }
+    };
+
+    if (typeof document !== 'undefined' && document.readyState === 'complete') {
+      timer = setTimeout(connectSocket, 60);
+    } else if (typeof window !== 'undefined') {
+      window.addEventListener('load', connectSocket, { once: true });
+      fallbackTimer = setTimeout(connectSocket, 400);
+    } else {
+      socket.connect();
+    }
 
     return () => {
+      if (timer) clearTimeout(timer);
+      if (fallbackTimer) clearTimeout(fallbackTimer);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('load', connectSocket);
+      }
       socket.disconnect();
       socketRef.current = null;
     };

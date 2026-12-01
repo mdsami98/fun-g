@@ -213,16 +213,18 @@
   position: absolute;
   left: 0;
   bottom: 0;
-  width: 320%;
+  width: 360%;
   aspect-ratio: 1;
-  transform: translate(-50%, 50%);
+  transform: translate(-50%, 50%) rotate(0deg);
+  transform-origin: 50% 50%;
   background: repeating-conic-gradient(
     from 0deg at 50% 50%,
-    rgba(255, 255, 255, 0.035) 0deg 4.2deg,
-    rgba(0, 0, 0, 0.09) 4.2deg 8.4deg
+    rgba(255, 255, 255, 0.075) 0deg 4deg,
+    rgba(0, 0, 0, 0.22) 4deg 8deg
   );
   pointer-events: none;
-  animation: spribe-ray-spin 9s linear infinite;
+  will-change: transform;
+  animation: spribe-ray-spin 24s linear infinite;
   animation-play-state: paused;
 }
 
@@ -230,9 +232,16 @@
   animation-play-state: running;
 }
 
+.spribe-canvas-stage.crashed .spribe-canvas-rays {
+  animation-play-state: paused;
+}
+
 @keyframes spribe-ray-spin {
-  to {
-    transform: translate(-50%, 50%) rotate(8.4deg);
+  0% {
+    transform: translate(-50%, 50%) rotate(0deg);
+  }
+  100% {
+    transform: translate(-50%, 50%) rotate(360deg);
   }
 }
 
@@ -314,15 +323,38 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  padding: 8px 24px;
   font-size: clamp(48px, 9vw, 84px);
   font-weight: 900;
   line-height: 1;
   color: #ffffff;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 24px rgba(255, 255, 255, 0.35);
+  text-shadow: 0 0 24px rgba(255, 255, 255, 0.45), 0 0 45px rgba(168, 85, 247, 0.4);
   pointer-events: none;
   user-select: none;
+}
+
+/* Soft Violet Aura / Glow behind rising count */
+.spribe-stage-multiplier::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(220px, 38vw, 420px);
+  height: clamp(100px, 18vw, 190px);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(147, 51, 234, 0.38) 0%,
+    rgba(124, 58, 237, 0.20) 45%,
+    rgba(109, 40, 217, 0) 75%
+  );
+  border-radius: 50%;
+  filter: blur(14px);
+  pointer-events: none;
+  z-index: -1;
+  transition: background 0.35s ease, opacity 0.35s ease;
 }
 
 .spribe-flew-away-text {
@@ -338,6 +370,15 @@
 .spribe-stage-multiplier.crashed {
   color: #ff2d55;
   text-shadow: 0 0 28px rgba(255, 45, 85, 0.8);
+}
+
+.spribe-stage-multiplier.crashed::before {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(229, 19, 58, 0.38) 0%,
+    rgba(229, 19, 58, 0.16) 45%,
+    rgba(229, 19, 58, 0) 75%
+  );
 }
 
 /* Plane fly-away zoom exit animation on crash */

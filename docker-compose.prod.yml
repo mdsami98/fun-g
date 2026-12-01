@@ -20,6 +20,8 @@ services:
   backend:
     image: aviator-backend:prod
     restart: unless-stopped
+    ports:
+      - "1001:1001"
     environment:
       PORT: 1001
       DB_HOST: postgres
@@ -56,7 +58,6 @@ services:
     ports:
       - "80:80"
       - "443:443"
-      - "1001:1001"
     environment:
       APP_DOMAIN: ${APP_DOMAIN:-:80}
       API_DOMAIN: ${API_DOMAIN:-:1001}

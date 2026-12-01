@@ -88,7 +88,8 @@ function App() {
             <Route path="settings" element={<Navigate to="/account" replace />} />
           </Route>
 
-          <Route path="/aviator" element={<AviatorGame />} />
+          <Route path="/aviator/crash" element={<AviatorGame />} />
+          <Route path="/aviator" element={<Navigate to="/aviator/crash" replace />} />
 
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route

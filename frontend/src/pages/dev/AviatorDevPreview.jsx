@@ -270,7 +270,7 @@ export function AviatorDevPreview() {
             🎮 6. Live Sim Loop
           </button>
 
-          <Link to="/aviator" className="dev-preset-btn" style={{ marginLeft: 'auto', background: '#374151' }}>
+          <Link to="/aviator/crash" className="dev-preset-btn" style={{ marginLeft: 'auto', background: '#374151' }}>
             🚀 Open Real Game →
           </Link>
         </div>
