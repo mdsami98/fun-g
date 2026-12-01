@@ -13,6 +13,8 @@ export interface PickedCrashSeed {
 export class CrashSeedService {
   private readonly logger = new Logger(CrashSeedService.name);
 
+  private lastCrashScore: number | null = null;
+
   constructor(
     @InjectRepository(CrashSeed)
     private readonly seedRepo: Repository<CrashSeed>,
@@ -37,6 +39,7 @@ export class CrashSeedService {
   /**
    * Returns the crash score for the round about to start.
    * Uses the row flagged nextPick; if no row is flagged, picks a random row.
+   * If the previous round crashed low (< 2.00x), the next round is guaranteed >= 2.00x.
    * Then clears that flag and flags a different random row for the round after.
    */
   async pickNext(): Promise<PickedCrashSeed> {
@@ -48,11 +51,11 @@ export class CrashSeedService {
         lock: { mode: 'pessimistic_write' },
       });
       if (!picked) {
-        picked = await seeds
-          .createQueryBuilder('s')
-          .orderBy('RANDOM()')
-          .limit(1)
-          .getOne();
+        const query = seeds.createQueryBuilder('s');
+        if (this.lastCrashScore !== null && this.lastCrashScore < 2.0) {
+          query.where('s.crashScore >= :minScore', { minScore: 2.0 });
+        }
+        picked = await query.orderBy('RANDOM()').limit(1).getOne();
       }
       if (!picked) {
         throw new Error(
@@ -64,17 +67,24 @@ export class CrashSeedService {
         await seeds.update(picked.id, { nextPick: false });
       }
 
-      const next = await seeds
+      const pickedScore = Number(picked.crashScore);
+      this.lastCrashScore = pickedScore;
+
+      // Pre-flag next round: if current round is < 2.00x, guarantee next round is >= 2.00x
+      const nextQuery = seeds
         .createQueryBuilder('s')
-        .where('s.id <> :id', { id: picked.id })
-        .orderBy('RANDOM()')
-        .limit(1)
-        .getOne();
+        .where('s.id <> :id', { id: picked.id });
+
+      if (pickedScore < 2.0) {
+        nextQuery.andWhere('s.crashScore >= :minScore', { minScore: 2.0 });
+      }
+
+      const next = await nextQuery.orderBy('RANDOM()').limit(1).getOne();
       if (next) {
         await seeds.update(next.id, { nextPick: true });
       }
 
-      return { seedId: picked.id, crashPoint: Number(picked.crashScore) };
+      return { seedId: picked.id, crashPoint: pickedScore };
     });
   }
 }

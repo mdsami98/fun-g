@@ -32,7 +32,7 @@ export function AgencyDeposits() {
     setError('');
     try {
       const [reqData, statsData] = await Promise.all([
-        api.getAgencyDepositRequests(accessToken, agencyId),
+        api.getAgencyDepositRequests(accessToken, agencyId, { type: 'deposit' }),
         api.getAgencyDepositStats(accessToken, agencyId),
       ]);
       setRequests(Array.isArray(reqData) ? reqData : []);

@@ -12,22 +12,47 @@ export function crashPointFromUniform(
 }
 
 /**
- * Builds the default crash-score pool. Instead of random draws it takes the
- * low end of each of `count` equal slices of the curve (r = i / count).
- * Using the low end matters: with only 1000 values the top of the pool is
- * coarse, and any higher point would let a player who always cashes out just
- * below one of the top values get back more than they stake. With the low end,
- * no cash-out target returns more than 1 - houseEdge. Regenerating gives the
- * same values; round order comes from random picks at runtime.
+ * Builds a balanced crash-score pool tailored for engaging Aviator gameplay:
+ * - Low crash (1.05x - 1.95x): ~12% (120 rows) - low frequency so 1.xx doesn't dominate
+ * - Sweet spot (2.00x - 4.95x): ~45% (450 rows) - regular steady wins
+ * - Mid high (5.00x - 9.95x): ~25% (250 rows) - frequent 5x, 6x, 9x
+ * - High flyer (10.00x - 24.50x): ~13% (130 rows) - frequent 10x, 14x, 15x, 23x
+ * - Mega (25.00x - maxMultiplier): ~5% (50 rows) - big excitement rounds
  */
 export function generateCrashScores(
-  houseEdge: number,
-  maxMultiplier: number,
+  houseEdge?: number,
+  maxMultiplier = 1000,
   count = CRASH_SEED_COUNT,
 ): number[] {
-  return Array.from({ length: count }, (_, i) =>
-    crashPointFromUniform(i / count, houseEdge, maxMultiplier),
-  );
+  const ratio = count / CRASH_SEED_COUNT;
+  const count1 = Math.round(120 * ratio); // ~12%
+  const count2 = Math.round(450 * ratio); // ~45%
+  const count3 = Math.round(250 * ratio); // ~25%
+  const count4 = Math.round(130 * ratio); // ~13%
+  const count5 = count - (count1 + count2 + count3 + count4); // ~5%
+
+  const scores: number[] = [];
+
+  const addTier = (min: number, max: number, tierCount: number) => {
+    if (tierCount <= 0) return;
+    if (tierCount === 1) {
+      scores.push(Math.round(((min + max) / 2) * 100) / 100);
+      return;
+    }
+    const step = (max - min) / (tierCount - 1);
+    for (let i = 0; i < tierCount; i++) {
+      const val = min + i * step;
+      scores.push(Math.min(maxMultiplier, Math.round(val * 100) / 100));
+    }
+  };
+
+  addTier(1.05, 1.95, count1);
+  addTier(2.00, 4.95, count2);
+  addTier(5.00, 9.95, count3);
+  addTier(10.00, 24.50, count4);
+  addTier(25.00, Math.min(maxMultiplier, 100), count5);
+
+  return scores;
 }
 
 /**

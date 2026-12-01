@@ -1,0 +1,75 @@
+# Production stack. Use ONLY this file (not the dev override):
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+# Only Caddy (80/443) is exposed. Postgres and backend are internal-only.
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    image: aviator-backend:prod
+    restart: unless-stopped
+    ports:
+      - "1001:1001"
+    environment:
+      PORT: 1001
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      SEED_SUPER_ADMIN_PHONE: ${SEED_SUPER_ADMIN_PHONE}
+      SEED_SUPER_ADMIN_PASSWORD: ${SEED_SUPER_ADMIN_PASSWORD}
+      SEED_SUPER_ADMIN_NAME: ${SEED_SUPER_ADMIN_NAME:-Super Admin}
+      GAME_BETTING_DURATION_MS: ${GAME_BETTING_DURATION_MS:-7000}
+      GAME_CRASH_PAUSE_MS: ${GAME_CRASH_PAUSE_MS:-4000}
+      GAME_TICK_INTERVAL_MS: ${GAME_TICK_INTERVAL_MS:-100}
+      GAME_HOUSE_EDGE: ${GAME_HOUSE_EDGE:-0.03}
+      GAME_GROWTH_BASE: ${GAME_GROWTH_BASE:-1.000063}
+      GAME_MAX_MULTIPLIER: ${GAME_MAX_MULTIPLIER:-1000}
+      GAME_MIN_BET: ${GAME_MIN_BET:-10}
+      GAME_MAX_BET: ${GAME_MAX_BET:-10000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    image: aviator-frontend:prod
+    restart: unless-stopped
+    depends_on:
+      - backend
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:-:80}
+      API_DOMAIN: ${API_DOMAIN:-:1001}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - backend
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:

@@ -42,10 +42,29 @@ export function AgencyDashboard() {
           <div className="stat-card-value">{stats.approvedCount}</div>
         </div>
 
-        <div className="stat-card">
-          <div className="stat-card-label">Pending Withdrawals</div>
-          <div className="stat-card-value">—</div>
-        </div>
+        <Link to="/agency/withdrawals" style={{ textDecoration: 'none', color: 'inherit' }}>
+          <div
+            className="stat-card"
+            style={{
+              borderColor: (stats.pendingWithdrawalsCount || 0) > 0 ? 'var(--error)' : undefined,
+            }}
+          >
+            <div className="stat-card-label">Pending Withdrawals</div>
+            <div
+              className="stat-card-value"
+              style={{
+                color: (stats.pendingWithdrawalsCount || 0) > 0 ? 'var(--error)' : undefined,
+              }}
+            >
+              {stats.pendingWithdrawalsCount || 0}
+            </div>
+            {(stats.pendingWithdrawalsCount || 0) > 0 && (
+              <span style={{ fontSize: 12, color: 'var(--accent-gold)' }}>
+                ➔ Review payouts
+              </span>
+            )}
+          </div>
+        </Link>
 
         <Link to="/agency/users" style={{ textDecoration: 'none', color: 'inherit' }}>
           <div className="stat-card">
@@ -65,7 +84,10 @@ export function AgencyDashboard() {
             👥 View Agency Users
           </Link>
           <Link to="/agency/deposits" className="btn-secondary" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            📥 Manage Deposits ({stats.pendingCount} pending)
+            📥 Manage Deposits ({stats.pendingCount || 0} pending)
+          </Link>
+          <Link to="/agency/withdrawals" className="btn-secondary" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            📤 Manage Withdrawals ({stats.pendingWithdrawalsCount || 0} pending)
           </Link>
           <Link to="/agency/settings" className="btn-secondary" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             ⚙️ Wallet Settings

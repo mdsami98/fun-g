@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../api/client';
 import { FormAlert, FormField } from './FormField';
 import { Icon } from './Icon';
+import { BrandLogo } from './BrandLogo';
 import { firstInvalid, validateLogin } from '../lib/validation';
 import '../styles/userTheme.css';
 
@@ -64,10 +65,9 @@ function UserLoginForm({ logo, title, allowedRoles, homePath, registerLink }) {
         <main className="u-auth-page">
           <div className="u-auth-card">
             <div className="u-auth-header">
-              <h1 className="u-auth-logo">
-                <Icon name="game-controller" weight="fill" size={30} />
-                {logo}
-              </h1>
+              <div className="u-auth-brand-wrap" style={{ display: 'flex', justifyContent: 'center', marginBottom: '6px' }}>
+                <BrandLogo iconHeight={38} textHeight={24} />
+              </div>
               <div className="u-auth-subtitle">{title}</div>
             </div>
 
@@ -81,7 +81,7 @@ function UserLoginForm({ logo, title, allowedRoles, homePath, registerLink }) {
                   type="tel"
                   autoComplete="tel"
                   inputMode="tel"
-                  placeholder="+8801712345678"
+                  placeholder="01712345678"
                   error={errorFor('phone')}
                   {...bind('phone')}
                 />
@@ -199,7 +199,7 @@ function AdminLoginForm({ logo, title, allowedRoles, homePath, registerLink }) {
               id="phone"
               type="tel"
               className={cls.input}
-              placeholder="+88017XXXXXXXX"
+              placeholder="017XXXXXXXX"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               required

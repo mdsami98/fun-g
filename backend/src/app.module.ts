@@ -15,6 +15,7 @@ import { DailySpinModule } from './daily-spin/daily-spin.module';
 import { VipModule } from './vip/vip.module';
 import { ChatModule } from './chat/chat.module';
 import { PromoCodesModule } from './promo-codes/promo-codes.module';
+import { RewardCardsModule } from './reward-cards/reward-cards.module';
 
 
 
@@ -51,6 +52,7 @@ import { PromoCodesModule } from './promo-codes/promo-codes.module';
     VipModule,
     ChatModule,
     PromoCodesModule,
+    RewardCardsModule,
   ],
 
 

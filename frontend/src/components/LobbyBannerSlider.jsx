@@ -1,40 +1,34 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Icon } from './Icon';
+import banner1 from '../images/baner_1.jpg';
+import banner2 from '../images/baner2.jpg';
+import banner3 from '../images/banner_3.jpg';
+import banner4 from '../images/banner_4.jpg';
 
 const DEFAULT_SLIDES = [
   {
     id: 1,
-    theme: 'gold-exclusive',
-    tag: 'CKASH EXCLUSIVE',
-    headline: 'আপনার এক্সক্লুসিভ লিংক',
-    subline: 'শেয়ার করুন এবং মিলিয়নিয়ার হয়ে উঠুন',
-    ctaText: 'এখনই খেলুন',
+    image: banner1,
+    alt: 'TKWIN09 নতুন সদস্য সংবর্ধনা কর্মসূচি',
     ctaLink: '/games',
-    badge: 'HOT OFFER',
-    chips: ['WhatsApp', 'Telegram', 'Facebook', 'Messenger'],
   },
   {
     id: 2,
-    theme: 'crimson-aviator',
-    tag: 'SPRIBE OFFICIAL',
-    headline: 'Aviator Fly & Win',
-    subline: 'বিমান ক্র্যাশ হওয়ার আগেই ক্যাশআউট করুন',
-    ctaText: 'Play Aviator',
-    ctaLink: '/aviator',
-    badge: '99% RTP',
-    chips: ['Instant Cashout', '24/7 Live'],
+    image: banner2,
+    alt: 'TKWIN09 আপনার এক্সক্লুসিভ লিংক শেয়ার করুন',
+    ctaLink: '/referrals',
   },
   {
     id: 3,
-    theme: 'teal-bonus',
-    tag: 'NEW MEMBER',
-    headline: 'প্রথম ডিপোজিটে ১০০% বোনাস',
-    subline: 'সর্বোচ্চ ৳৫,০০০ পর্যন্ত ওয়েলকাম বোনাস পান',
-    ctaText: 'ডিপোজিট করুন',
-    ctaLink: '/wallet',
-    badge: '৳5000 BONUS',
-    chips: ['bKash', 'Nagad', 'Rocket'],
+    image: banner3,
+    alt: 'TKWIN09 শেয়ার করুন এবং মিলিয়নিয়ার হয়ে উঠুন',
+    ctaLink: '/referrals',
+  },
+  {
+    id: 4,
+    image: banner4,
+    alt: 'TKWIN09 নতুন খেলায় মজা এবং আনন্দ',
+    ctaLink: '/games',
   },
 ];
 
@@ -79,97 +73,145 @@ export function LobbyBannerSlider({ slides = DEFAULT_SLIDES }) {
     }
   };
 
-  const currentSlide = activeSlides[currentIndex] || activeSlides[0];
-
   return (
     <div
-      className="lobby-slider-container"
+      className="w-full lobby-slider-container"
+      style={{
+        padding: '0px 10px',
+        marginTop: '0px',
+        width: '100%',
+        maxWidth: '100%',
+        boxSizing: 'border-box',
+        overflowX: 'hidden',
+      }}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      <div className={`lobby-slide-card theme-${currentSlide.theme || 'gold-exclusive'}`}>
-        {/* Background glow & accents */}
-        <div className="lobby-slide-backdrop" />
-
-        {/* Decorative corner artwork */}
-        <div className="lobby-slide-art-left">
-          <span className="cash-stack-glow">💰</span>
-        </div>
-        <div className="lobby-slide-art-right">
-          <span className="trophy-sparkle">👑</span>
-        </div>
-
-        {/* Main Content Area */}
-        <div className="lobby-slide-content">
-          <div className="lobby-slide-top-tags">
-            <span className="lobby-slide-brand-badge">
-              <span className="crown-icon">👑</span> CkasH
-            </span>
-            {currentSlide.badge && (
-              <span className="lobby-slide-hot-badge">{currentSlide.badge}</span>
-            )}
-          </div>
-
-          <h2 className="lobby-slide-headline">{currentSlide.headline}</h2>
-          <p className="lobby-slide-subline">{currentSlide.subline}</p>
-
-          {currentSlide.chips && (
-            <div className="lobby-slide-share-chips">
-              {currentSlide.chips.map((chip, idx) => (
-                <span key={idx} className="share-chip">
-                  <span className="share-chip-dot" />
-                  {chip}
-                </span>
-              ))}
-            </div>
-          )}
-
-          <div className="lobby-slide-actions">
-            <button
-              type="button"
-              className="lobby-slide-cta-btn"
-              onClick={() => navigate(currentSlide.ctaLink || '/games')}
+      <div
+        className="relative w-full overflow-hidden"
+        style={{
+          borderRadius: '12px',
+          aspectRatio: '1376 / 768',
+          border: '1px solid rgba(248, 193, 21, 0.25)',
+          boxShadow: 'rgba(0, 0, 0, 0.45) 0px 4px 16px',
+          position: 'relative',
+          backgroundColor: '#041820',
+        }}
+      >
+        {/* Sliding track */}
+        <div
+          className="flex h-full w-full"
+          style={{
+            display: 'flex',
+            height: '100%',
+            width: '100%',
+            transform: `translateX(-${currentIndex * 100}%)`,
+            transition: 'transform 0.45s cubic-bezier(0.25, 1, 0.5, 1)',
+          }}
+        >
+          {activeSlides.map((slide, idx) => (
+            <div
+              key={slide.id || idx}
+              style={{
+                width: '100%',
+                height: '100%',
+                flexShrink: 0,
+                position: 'relative',
+                cursor: slide.ctaLink ? 'pointer' : 'default',
+              }}
+              onClick={() => {
+                if (slide.ctaLink) navigate(slide.ctaLink);
+              }}
             >
-              <span>{currentSlide.ctaText || 'এখনই খেলুন'}</span>
-              <span className="cta-arrow">➜</span>
-            </button>
-          </div>
+              <img
+                src={slide.image}
+                alt={slide.alt || `TKWIN09 Banner ${idx + 1}`}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  display: 'block',
+                  userSelect: 'none',
+                  pointerEvents: 'none',
+                }}
+                draggable={false}
+              />
+            </div>
+          ))}
         </div>
 
         {/* Navigation arrows */}
-        <button
-          type="button"
-          className="slider-nav-btn prev"
-          onClick={goToPrev}
-          aria-label="Previous slide"
-        >
-          ‹
-        </button>
-        <button
-          type="button"
-          className="slider-nav-btn next"
-          onClick={goToNext}
-          aria-label="Next slide"
-        >
-          ›
-        </button>
+        {activeSlides.length > 1 && (
+          <>
+            <button
+              type="button"
+              className="slider-nav-btn prev"
+              onClick={(e) => {
+                e.stopPropagation();
+                goToPrev();
+              }}
+              aria-label="Previous slide"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              className="slider-nav-btn next"
+              onClick={(e) => {
+                e.stopPropagation();
+                goToNext();
+              }}
+              aria-label="Next slide"
+            >
+              ›
+            </button>
+          </>
+        )}
 
         {/* Dot Indicators */}
-        <div className="slider-dots-wrapper">
-          {activeSlides.map((s, idx) => (
-            <button
-              key={s.id || idx}
-              type="button"
-              className={`slider-dot${idx === currentIndex ? ' active' : ''}`}
-              onClick={() => setCurrentIndex(idx)}
-              aria-label={`Go to slide ${idx + 1}`}
-            />
-          ))}
-        </div>
+        {activeSlides.length > 1 && (
+          <div
+            className="slider-dots-wrapper"
+            style={{
+              position: 'absolute',
+              bottom: '8px',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              display: 'flex',
+              gap: '6px',
+              alignItems: 'center',
+              zIndex: 10,
+            }}
+          >
+            {activeSlides.map((s, idx) => {
+              const isActive = idx === currentIndex;
+              return (
+                <span
+                  key={s.id || idx}
+                  style={{
+                    width: isActive ? '18px' : '6px',
+                    height: '6px',
+                    borderRadius: '10px',
+                    background: isActive ? 'rgb(248, 193, 21)' : 'rgba(255, 255, 255, 0.55)',
+                    boxShadow: isActive ? '0 0 6px rgba(248, 193, 21, 0.8)' : 'none',
+                    transition: 'all 0.25s ease',
+                    cursor: 'pointer',
+                    display: 'inline-block',
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCurrentIndex(idx);
+                  }}
+                />
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
 }
+

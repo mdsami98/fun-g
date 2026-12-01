@@ -200,6 +200,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
 
             <View style={styles.modalPresets}>
               <TouchableOpacity
+                style={[styles.presetButton, { borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.1)' }]}
+                onPress={() => setCustomUrlInput('http://187.127.186.78')}
+              >
+                <Text style={[styles.presetButtonText, { color: '#10b981', fontWeight: 'bold' }]}>
+                  ⚡ Live Server: http://187.127.186.78
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
                 style={styles.presetButton}
                 onPress={() => setCustomUrlInput('http://192.168.68.108:1001')}
               >

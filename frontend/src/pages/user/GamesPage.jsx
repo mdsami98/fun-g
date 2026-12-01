@@ -14,7 +14,6 @@ export function GamesPage() {
   const activeCategory = searchParams.get('category') || 'all';
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
   const [selectedProvider, setSelectedProvider] = useState('all');
-  const [comingSoonGame, setComingSoonGame] = useState(null);
 
   // Extract unique providers for quick provider filtering
   const providers = useMemo(() => {
@@ -51,11 +50,27 @@ export function GamesPage() {
   };
 
   const handleOpenGame = (game) => {
-    if (game.to) {
-      navigate(game.to);
-    } else {
-      setComingSoonGame(game);
+    if (!game) return;
+    const resolved =
+      game.to || game.url || game.link
+        ? game
+        : GAMES.find(
+            (g) =>
+              (game.key && g.key === game.key) ||
+              (game.name && g.name.toLowerCase() === game.name.toLowerCase()),
+          ) || game;
+
+    if (resolved.to) {
+      navigate(resolved.to);
+    } else if (resolved.url || resolved.link) {
+      const target = resolved.url || resolved.link;
+      if (target.startsWith('http://') || target.startsWith('https://')) {
+        window.location.href = target;
+      } else {
+        navigate(target);
+      }
     }
+    // If no link exists, simply do nothing (no modal)
   };
 
   // Filter games based on search, category, and provider
@@ -155,66 +170,6 @@ export function GamesPage() {
           <button type="button" className="empty-reset-btn" onClick={handleClearAll}>
             সকল গেম দেখুন (Reset Filters)
           </button>
-        </div>
-      )}
-
-      {/* Coming Soon Notice Modal for non-Aviator games */}
-      {comingSoonGame && (
-        <div className="cs-modal-overlay" onClick={() => setComingSoonGame(null)}>
-          <div
-            className="cs-modal-card"
-            role="dialog"
-            aria-modal="true"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="cs-modal-close"
-              onClick={() => setComingSoonGame(null)}
-              aria-label="Close"
-            >
-              ✕
-            </button>
-
-            <div className="cs-modal-poster-wrap">
-              <span className="cs-modal-icon" aria-hidden="true">
-                <Icon name={comingSoonGame.icon} weight="fill" size={60} />
-              </span>
-            </div>
-
-            <h3 className="cs-modal-title">{comingSoonGame.name}</h3>
-            <span className="cs-modal-provider">{comingSoonGame.provider}</span>
-
-            <p className="cs-modal-text">
-              {comingSoonGame.description || 'এই গেমটি খুব শীঘ্রই প্ল্যাটফর্মে লাইভ হবে!'}
-            </p>
-
-            <div className="cs-modal-notice">
-              <span className="cs-modal-pulse" />
-              <span>বর্তমানে <strong>Aviator</strong> সম্পূর্ণ সক্রিয় ও লাইভ চলছে!</span>
-            </div>
-
-            <div className="cs-modal-actions">
-              <button
-                type="button"
-                className="cs-modal-btn-primary"
-                onClick={() => {
-                  setComingSoonGame(null);
-                  navigate('/aviator');
-                }}
-              >
-                <Icon name="airplane-tilt" weight="fill" size={20} />
-                এখনই Aviator খেলুন
-              </button>
-              <button
-                type="button"
-                className="cs-modal-btn-secondary"
-                onClick={() => setComingSoonGame(null)}
-              >
-                বন্ধ করুন
-              </button>
-            </div>
-          </div>
         </div>
       )}
     </div>

@@ -119,10 +119,14 @@ export class WalletService {
   async getAgencyDepositRequests(
     agencyId: string,
     status?: DepositRequestStatus,
+    type?: WalletRequestType,
   ): Promise<DepositRequest[]> {
     const where: any = { agencyId };
     if (status) {
       where.status = status;
+    }
+    if (type) {
+      where.type = type;
     }
 
     return this.depositRequestsRepository.find({
@@ -138,19 +142,32 @@ export class WalletService {
 
   async getAgencyDepositStats(agencyId: string) {
     const pendingCount = await this.depositRequestsRepository.count({
-      where: { agencyId, status: DepositRequestStatus.PENDING },
+      where: { agencyId, type: WalletRequestType.DEPOSIT, status: DepositRequestStatus.PENDING },
     });
     const approvedCount = await this.depositRequestsRepository.count({
-      where: { agencyId, status: DepositRequestStatus.APPROVED },
+      where: { agencyId, type: WalletRequestType.DEPOSIT, status: DepositRequestStatus.APPROVED },
     });
     const rejectedCount = await this.depositRequestsRepository.count({
-      where: { agencyId, status: DepositRequestStatus.REJECTED },
+      where: { agencyId, type: WalletRequestType.DEPOSIT, status: DepositRequestStatus.REJECTED },
+    });
+
+    const pendingWithdrawalsCount = await this.depositRequestsRepository.count({
+      where: { agencyId, type: WalletRequestType.WITHDRAW, status: DepositRequestStatus.PENDING },
+    });
+    const approvedWithdrawalsCount = await this.depositRequestsRepository.count({
+      where: { agencyId, type: WalletRequestType.WITHDRAW, status: DepositRequestStatus.APPROVED },
+    });
+    const rejectedWithdrawalsCount = await this.depositRequestsRepository.count({
+      where: { agencyId, type: WalletRequestType.WITHDRAW, status: DepositRequestStatus.REJECTED },
     });
 
     return {
       pendingCount,
       approvedCount,
       rejectedCount,
+      pendingWithdrawalsCount,
+      approvedWithdrawalsCount,
+      rejectedWithdrawalsCount,
     };
   }
 
@@ -180,40 +197,56 @@ export class WalletService {
         throw new NotFoundException('User for this deposit request not found');
       }
 
-      const balanceBefore = new Decimal(user.balance || 0);
-      const depositAmount = new Decimal(request.amount);
-      const balanceAfter = balanceBefore.plus(depositAmount);
+      const isWithdraw = request.type === WalletRequestType.WITHDRAW;
 
-      user.balance = balanceAfter.toFixed(2);
-      await manager.save(User, user);
+      if (!isWithdraw) {
+        // Only credit user balance on DEPOSIT (withdrawal balance was already deducted on request)
+        const balanceBefore = new Decimal(user.balance || 0);
+        const depositAmount = new Decimal(request.amount);
+        const balanceAfter = balanceBefore.plus(depositAmount);
+
+        user.balance = balanceAfter.toFixed(2);
+        await manager.save(User, user);
+
+        const historyRecord = manager.create(WalletTransaction, {
+          userId: request.userId,
+          agencyId: request.agencyId,
+          type: WalletRequestType.DEPOSIT,
+          amount: request.amount,
+          balanceBefore: balanceBefore.toFixed(2),
+          balanceAfter: balanceAfter.toFixed(2),
+          provider: request.provider,
+          transactionId: request.transactionId,
+          requestId: request.id,
+        });
+        await manager.save(WalletTransaction, historyRecord);
+      }
 
       request.status = DepositRequestStatus.APPROVED;
       request.reviewedById = adminId;
       request.reviewedAt = new Date();
       const savedRequest = await manager.save(DepositRequest, request);
 
-      const historyRecord = manager.create(WalletTransaction, {
-        userId: request.userId,
-        agencyId: request.agencyId,
-        type: request.type || WalletRequestType.DEPOSIT,
-        amount: request.amount,
-        balanceBefore: balanceBefore.toFixed(2),
-        balanceAfter: balanceAfter.toFixed(2),
-        provider: request.provider,
-        transactionId: request.transactionId,
-        requestId: request.id,
-      });
-      await manager.save(WalletTransaction, historyRecord);
-
       // Send in-app notification
-      await this.notificationsService.createNotification(
-        request.userId,
-        '✅ ডিপোজিট অনুমোদিত!',
-        `আপনার ৳${request.amount} ডিপোজিট সফল হয়েছে এবং ব্যালেন্সে যোগ করা হয়েছে। ট্রানজেকশন আইডি: ${request.transactionId}`,
-        NotificationType.DEPOSIT_APPROVED,
-        { amount: request.amount, transactionId: request.transactionId },
-        manager,
-      );
+      if (isWithdraw) {
+        await this.notificationsService.createNotification(
+          request.userId,
+          '✅ উত্তোলন সফল হয়েছে!',
+          `আপনার ৳${request.amount} উত্তোলন সফল হয়েছে এবং একাউন্টে পাঠানো হয়েছে। ট্রানজেকশন আইডি: ${request.transactionId}`,
+          NotificationType.WITHDRAW_APPROVED,
+          { amount: request.amount, transactionId: request.transactionId },
+          manager,
+        );
+      } else {
+        await this.notificationsService.createNotification(
+          request.userId,
+          '✅ ডিপোজিট অনুমোদিত!',
+          `আপনার ৳${request.amount} ডিপোজিট সফল হয়েছে এবং ব্যালেন্সে যোগ করা হয়েছে। ট্রানজেকশন আইডি: ${request.transactionId}`,
+          NotificationType.DEPOSIT_APPROVED,
+          { amount: request.amount, transactionId: request.transactionId },
+          manager,
+        );
+      }
 
       return {
         success: true,
@@ -228,34 +261,76 @@ export class WalletService {
     agencyId: string,
     requestId: string,
   ): Promise<DepositRequest> {
-    const request = await this.depositRequestsRepository.findOne({
-      where: { id: requestId, agencyId },
+    return this.dataSource.transaction(async (manager) => {
+      const request = await manager.findOne(DepositRequest, {
+        where: { id: requestId, agencyId },
+      });
+
+      if (!request) {
+        throw new NotFoundException('Deposit request not found');
+      }
+
+      if (request.status !== DepositRequestStatus.PENDING) {
+        throw new BadRequestException('Deposit request has already been processed');
+      }
+
+      const isWithdraw = request.type === WalletRequestType.WITHDRAW;
+
+      if (isWithdraw) {
+        // Refund the user's deducted balance
+        const user = await manager.findOne(User, { where: { id: request.userId } });
+        if (user) {
+          const balanceBefore = new Decimal(user.balance || 0);
+          const refundAmount = new Decimal(request.amount);
+          const balanceAfter = balanceBefore.plus(refundAmount);
+          user.balance = balanceAfter.toFixed(2);
+          await manager.save(User, user);
+
+          const refundTxId = `REF-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+          const historyRecord = manager.create(WalletTransaction, {
+            userId: request.userId,
+            agencyId: request.agencyId,
+            type: WalletRequestType.ADMIN_CREDIT,
+            amount: refundAmount.toFixed(2),
+            balanceBefore: balanceBefore.toFixed(2),
+            balanceAfter: balanceAfter.toFixed(2),
+            provider: request.provider,
+            transactionId: refundTxId,
+            requestId: request.id,
+          });
+          await manager.save(WalletTransaction, historyRecord);
+        }
+      }
+
+      request.status = DepositRequestStatus.REJECTED;
+      request.reviewedById = adminId;
+      request.reviewedAt = new Date();
+
+      const saved = await manager.save(DepositRequest, request);
+
+      // Send in-app notification
+      if (isWithdraw) {
+        await this.notificationsService.createNotification(
+          request.userId,
+          '❌ উত্তোলন বাতিল ও রিফান্ড',
+          `আপনার ৳${request.amount} উত্তোলনের অনুরোধটি বাতিল করা হয়েছে এবং ৳${request.amount} আপনার অ্যাকাউন্টে ফেরত দেওয়া হয়েছে।`,
+          NotificationType.WITHDRAW_REJECTED,
+          { amount: request.amount, transactionId: request.transactionId },
+          manager,
+        );
+      } else {
+        await this.notificationsService.createNotification(
+          request.userId,
+          '❌ ডিপোজিট বাতিল হয়েছে',
+          `আপনার ৳${request.amount} ডিপোজিট অনুরোধটি বাতিল করা হয়েছে। প্রয়োজনে আপনার এজেন্সির সাথে যোগাযোগ করুন।`,
+          NotificationType.DEPOSIT_REJECTED,
+          { amount: request.amount, transactionId: request.transactionId },
+          manager,
+        );
+      }
+
+      return saved;
     });
-
-    if (!request) {
-      throw new NotFoundException('Deposit request not found');
-    }
-
-    if (request.status !== DepositRequestStatus.PENDING) {
-      throw new BadRequestException('Deposit request has already been processed');
-    }
-
-    request.status = DepositRequestStatus.REJECTED;
-    request.reviewedById = adminId;
-    request.reviewedAt = new Date();
-
-    const saved = await this.depositRequestsRepository.save(request);
-
-    // Send in-app notification
-    await this.notificationsService.createNotification(
-      request.userId,
-      '❌ ডিপোজিট বাতিল হয়েছে',
-      `আপনার ৳${request.amount} ডিপোজিট অনুরোধটি বাতিল করা হয়েছে। প্রয়োজনে আপনার এজেন্সির সাথে যোগাযোগ করুন।`,
-      NotificationType.DEPOSIT_REJECTED,
-      { amount: request.amount, transactionId: request.transactionId },
-    );
-
-    return saved;
   }
 
   async getUserWithdrawalAccounts(userId: string): Promise<UserWithdrawalAccount[]> {

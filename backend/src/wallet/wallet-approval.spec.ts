@@ -68,7 +68,7 @@ describe('WalletService - Approval & History', () => {
   beforeEach(async () => {
     depositRequestsRepo = {
       find: jest.fn(),
-      findOne: jest.fn(),
+      findOne: jest.fn().mockImplementation(() => Promise.resolve({ ...mockRequest })),
       save: jest.fn((e) => Promise.resolve(e)),
       count: jest.fn().mockResolvedValue(1),
     };
@@ -84,7 +84,7 @@ describe('WalletService - Approval & History', () => {
       findOne: jest.fn(),
     };
     usersRepo = {
-      findOne: jest.fn(),
+      findOne: jest.fn().mockImplementation(() => Promise.resolve({ ...mockUser })),
       save: jest.fn((e) => Promise.resolve(e)),
     };
 
@@ -93,14 +93,27 @@ describe('WalletService - Approval & History', () => {
         const manager = {
           findOne: jest.fn(async (entityClass, opts) => {
             if (entityClass === DepositRequest) {
-              return { ...mockRequest };
+              return depositRequestsRepo.findOne(opts);
             }
             if (entityClass === User) {
-              return { ...mockUser };
+              return usersRepo.findOne(opts);
             }
             return null;
           }),
-          save: jest.fn(async (_entityClass, entity) => entity),
+          save: jest.fn(async (entityClassOrEntity, entity) => {
+            const actualEntity = entity || entityClassOrEntity;
+            const entityClass = entity ? entityClassOrEntity : null;
+            if (entityClass === DepositRequest || actualEntity?.transactionId) {
+              return depositRequestsRepo.save(actualEntity);
+            }
+            if (entityClass === User || actualEntity?.phone) {
+              return usersRepo.save(actualEntity);
+            }
+            if (entityClass === WalletTransaction) {
+              return walletTransactionsRepo.save(actualEntity);
+            }
+            return actualEntity;
+          }),
           create: jest.fn((_entityClass, dto) => dto),
         };
         return cb(manager);
@@ -188,10 +201,28 @@ describe('WalletService - Approval & History', () => {
       // Initial 250.00 + deposit 500.00 = 750.00
       expect(result.balance).toBe('750.00');
     });
+
+    it('approves withdrawal request without re-crediting user balance', async () => {
+      depositRequestsRepo.findOne.mockResolvedValue({
+        ...mockRequest,
+        type: WalletRequestType.WITHDRAW,
+      });
+
+      const result = await service.approveDepositRequest(
+        'admin-uuid-1',
+        'agency-uuid-1',
+        '1',
+      );
+
+      expect(result.success).toBe(true);
+      expect(result.request.status).toBe(DepositRequestStatus.APPROVED);
+      // Balance remains 250.00 (not incremented)
+      expect(result.balance).toBe('250.00');
+    });
   });
 
   describe('rejectDepositRequest', () => {
-    it('rejects request without modifying balance', async () => {
+    it('rejects deposit request without modifying balance', async () => {
       depositRequestsRepo.findOne.mockResolvedValue({ ...mockRequest });
       const result = await service.rejectDepositRequest(
         'admin-uuid-1',
@@ -202,6 +233,26 @@ describe('WalletService - Approval & History', () => {
       expect(result.status).toBe(DepositRequestStatus.REJECTED);
       expect(result.reviewedById).toBe('admin-uuid-1');
       expect(depositRequestsRepo.save).toHaveBeenCalled();
+    });
+
+    it('rejects withdrawal request and refunds user balance', async () => {
+      depositRequestsRepo.findOne.mockResolvedValue({
+        ...mockRequest,
+        type: WalletRequestType.WITHDRAW,
+      });
+
+      const result = await service.rejectDepositRequest(
+        'admin-uuid-1',
+        'agency-uuid-1',
+        '1',
+      );
+
+      expect(result.status).toBe(DepositRequestStatus.REJECTED);
+      expect(usersRepo.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          balance: '750.00', // 250.00 + 500.00 refund
+        }),
+      );
     });
 
     it('throws error if request already processed', async () => {

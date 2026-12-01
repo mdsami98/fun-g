@@ -11,20 +11,18 @@
    is what keeps the two visually welded together.
    ============================================================ */
 
-/* Saturation caps for the arrow tip, as a % of the box. Both axes
-   approach these asymptotically, so the path can never leave the box:
-       p(t) = 1 - e^(-k·t)      t = multiplier - 1,  p → 1 but never 1
-   X saturates fast so the arrow parks at ~8/10 across; Y keeps
-   climbing on a slower curve. */
-const X_MAX = 86;
-const Y_MAX = 70;
-const KX = 0.95;
-const KY = 0.48;
+/* Saturation caps for the arrow / plane tip, as a % of the canvas.
+   The plane climbs into the cruising zone (~78% across, ~58% high)
+   and stays within safe viewport boundaries even at 100x+ */
+const X_MAX = 78;
+const Y_MAX = 58;
+const KX = 0.90;
+const KY = 0.62;
 
 /* Bézier control point placement, as a fraction of the span from the
-   origin to the tip. Sweeps smoothly up like the screenshot. */
-const CTRL_X = 0.58;
-const CTRL_Y = 0.10;
+   origin to the tip. Sweeps smoothly up like Spribe reference. */
+const CTRL_X = 0.56;
+const CTRL_Y = 0.12;
 
 /* Ribbon width: slightly more pronounced like the crisp red border line */
 const HALF_W_START = 1.0;
@@ -143,9 +141,10 @@ const fmt = (n) => (Math.round(n * 100) / 100).toFixed(2);
  * @param {number} multiplier current (or crash) multiplier
  * @param {number} w canvas width in px
  * @param {number} h canvas height in px
- * @returns {{ribbonD:string, areaD:string, arrowD:string, tip:{x:number,y:number}, angle:number}|null}
+ * @param {number} [elapsedSec=0] elapsed seconds since takeoff for smooth floating wave
+ * @returns {{ribbonD:string, curveD:string, areaD:string, arrowD:string, tip:{x:number,y:number}, angle:number}|null}
  */
-export function buildFlightPath(multiplier, w, h) {
+export function buildFlightPath(multiplier, w, h, elapsedSec = 0) {
   if (!w || !h) return null;
 
   const tRaw = Math.max(0, Number(multiplier || 1) - 1);
@@ -166,13 +165,46 @@ export function buildFlightPath(multiplier, w, h) {
      angle is the curve's real angle there and only ever increases. */
   const t0 = headStart(spanX, spanY);
   const shifted = progressAt(tRaw + t0);
+
+  // Elapsed flight time: used for continuous cruising wave undulation
+  const tSec = typeof elapsedSec === 'number' && elapsedSec > 0
+    ? elapsedSec
+    : Math.sqrt(Math.max(0, (Number(multiplier || 1) - 1) / 0.022));
+
+  // Floating wave activates smoothly as multiplier approaches cruising altitude (~1.30x - 2.00x)
+  const waveWeight = Math.min(1, Math.max(0, (Number(multiplier || 1) - 1.30) / 0.70));
+
+  // Natural wide cruising altitude swoop:
+  // Base cruising altitude is ~36% of canvas height above the floor
+  const midAlt = h * 0.36;
+  // High-to-low altitude swing: ~18% of canvas height (swings between ~18% and ~54% of canvas height)
+  const altAmp = h * 0.18;
+  // Wave phase: cycle period is ~4.4 seconds (smooth climb -> crest -> swoop down -> trough)
+  const wavePhase = (tSec - 1.8) * 1.35;
+  const cruiseAlt = midAlt + altAmp * Math.sin(wavePhase);
+
+  // Takeoff climb altitude: tied to forward horizontal travel (shifted.fx)
+  // This ensures the plane accelerates down the runway forward before climbing,
+  // keeping the initial takeoff climb angle at a gentle, realistic ~12°-18° (never 50°)!
+  const takeoffAlt = 18 + (midAlt - 18) * Math.pow(shifted.fx, 1.4);
+  const currentAlt = (1 - waveWeight) * takeoffAlt + waveWeight * cruiseAlt;
+
+  // Horizontal position: climbs rightwards to ~80% across the canvas
+  const maxX = Math.min(w - 75, (w - origin.x) * 0.80);
+  const waveBreathX = Math.cos(wavePhase) * (w * 0.015) * waveWeight;
+  const rawTipX = origin.x + maxX * shifted.fx + waveBreathX;
+  const rawTipY = origin.y - currentAlt;
+
+  // Constrain tip safely inside canvas margins so the plane NEVER flies out of bounds
   const tip = {
-    x: origin.x + spanX * shifted.fx,
-    y: origin.y - spanY * shifted.fy,
+    x: Math.min(w - 75, Math.max(origin.x + 25, rawTipX)),
+    y: Math.min(origin.y - 18, Math.max(45, rawTipY)),
   };
+
+  // Dynamic control point: creates a natural, sweeping parabolic Bézier curve
   const control = {
-    x: origin.x + (tip.x - origin.x) * CTRL_X,
-    y: origin.y - (origin.y - tip.y) * CTRL_Y,
+    x: origin.x + (tip.x - origin.x) * 0.50,
+    y: origin.y - (origin.y - tip.y) * 0.28,
   };
 
   const fallbackDirForRibbon = takeoffDir(w, h, origin);
@@ -196,7 +228,8 @@ export function buildFlightPath(multiplier, w, h) {
   for (let i = bottom.length - 1; i >= 0; i -= 1) {
     ribbonD += ` L ${fmt(bottom[i].x)} ${fmt(bottom[i].y)}`;
   }
-  // Single continuous top edge line of the curve for crisp rendering
+
+  // Single continuous top edge line of the curve for crisp rendering (seamlessly connected to plane tail)
   let curveD = `M ${fmt(origin.x)} ${fmt(origin.y)}`;
   for (let i = 0; i <= SAMPLES; i += 1) {
     const t = i / SAMPLES;
@@ -231,7 +264,14 @@ export function buildFlightPath(multiplier, w, h) {
     ` L ${fmt(notch.x)} ${fmt(notch.y)}` +
     ` L ${fmt(wingB.x)} ${fmt(wingB.y)} Z`;
 
-  const angle = (Math.atan2(-dir.y, dir.x) * 180) / Math.PI;
+  // Dynamic pitch tilt matching aerodynamic flight physics:
+  // Base level pitch is ~5.5°
+  // When climbing / cresting (cos(wavePhase) > 0), nose tilts gently up (+8° to +10°)
+  // When swooping down (cos(wavePhase) < 0), nose flattens out (+2° to +4°)
+  // During initial takeoff, nose stays steady at ~5.5°
+  const climbRate = Math.cos(wavePhase);
+  const visualPitch = Math.max(2, Math.min(10.5, 5.5 + climbRate * 4.0 * waveWeight));
+  const angle = visualPitch;
 
   return { ribbonD, curveD, areaD, arrowD, tip, angle };
 }

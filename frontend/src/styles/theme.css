@@ -18,6 +18,14 @@
   box-sizing: border-box;
 }
 
+html,
+body {
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
+  position: relative;
+}
+
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
   background: linear-gradient(135deg, var(--bg-dark) 0%, var(--primary-dark) 100%);
@@ -89,7 +97,9 @@ body {
   text-transform: none;
 }
 
-input {
+.auth-page input,
+.auth-card input,
+.form-group input {
   width: 100%;
   padding: 14px 16px;
   background: rgba(255, 255, 255, 0.08);
@@ -101,11 +111,15 @@ input {
   transition: all 0.3s ease;
 }
 
-input::placeholder {
+.auth-page input::placeholder,
+.auth-card input::placeholder,
+.form-group input::placeholder {
   color: rgba(255, 255, 255, 0.4);
 }
 
-input:focus {
+.auth-page input:focus,
+.auth-card input:focus,
+.form-group input:focus {
   outline: none;
   background: rgba(255, 255, 255, 0.12);
   border-color: var(--accent-gold);

@@ -122,7 +122,6 @@ export function NotificationBell() {
         style={{
           position: 'relative',
           background: isOpen ? '#1e293b' : 'rgba(255, 255, 255, 0.08)',
-          border: '1px solid rgba(255, 255, 255, 0.12)',
           borderRadius: 20,
           width: 38,
           height: 38,

@@ -1,4 +1,10 @@
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:1001';
+const API_URL =
+  import.meta.env.VITE_API_URL ||
+  (typeof window !== 'undefined'
+    ? window.location.port === '5173' || window.location.port === '3000'
+      ? `${window.location.protocol}//${window.location.hostname}:1001`
+      : ''
+    : 'http://localhost:1001');
 
 export class ApiError extends Error {
   constructor(message, status, data = null) {
@@ -184,6 +190,38 @@ export const api = {
     }),
   deleteAgencyPromoCode: (token, id) =>
     request(`/promo-codes/agency/${id}`, {
+      method: 'DELETE',
+      token,
+    }),
+  getActiveRewardCards: (agencyId) =>
+    request(`/reward-cards/active${agencyId ? `?agencyId=${agencyId}` : ''}`),
+  claimRewardCard: (id, userId) =>
+    request(`/reward-cards/${id}/claim`, {
+      method: 'POST',
+      body: { userId },
+    }),
+  getAgencyRewardCards: (token) =>
+    request('/reward-cards/agency', { token }),
+  createAgencyRewardCard: (token, payload) =>
+    request('/reward-cards/agency', {
+      method: 'POST',
+      body: payload,
+      token,
+    }),
+  updateAgencyRewardCard: (token, id, payload) =>
+    request(`/reward-cards/agency/${id}`, {
+      method: 'PATCH',
+      body: payload,
+      token,
+    }),
+  toggleAgencyRewardCardStatus: (token, id, isActive) =>
+    request(`/reward-cards/agency/${id}/status`, {
+      method: 'PATCH',
+      body: { isActive },
+      token,
+    }),
+  deleteAgencyRewardCard: (token, id) =>
+    request(`/reward-cards/agency/${id}`, {
       method: 'DELETE',
       token,
     }),

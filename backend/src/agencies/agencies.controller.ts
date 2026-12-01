@@ -25,7 +25,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/strategies/jwt.strategy';
 import { UserRole } from '../common/enums/user-role.enum';
-import { DepositRequestStatus } from '../wallet/entities/deposit-request.entity';
+import { DepositRequestStatus, WalletRequestType } from '../wallet/entities/deposit-request.entity';
 import { CreateRestrictionDto } from '../users/dto/create-restriction.dto';
 import { AddBalanceDto } from '../wallet/dto/add-balance.dto';
 
@@ -142,10 +142,11 @@ export class AgenciesController {
   getDepositRequests(
     @Param('agencyId') agencyId: string,
     @Query('status') status: DepositRequestStatus | undefined,
+    @Query('type') type: WalletRequestType | undefined,
     @CurrentUser() currentUser: AuthenticatedUser,
   ) {
     this.checkAgencyAccess(currentUser, agencyId);
-    return this.walletService.getAgencyDepositRequests(agencyId, status);
+    return this.walletService.getAgencyDepositRequests(agencyId, status, type);
   }
 
   @Get(':agencyId/deposit-stats')

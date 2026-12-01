@@ -11,6 +11,7 @@ const INITIAL_STATE = {
   crashPoint: null,
   history: [],
   myBet: null,
+  myBets: { 1: null, 2: null },
   balance: null,
 };
 
@@ -37,6 +38,7 @@ export function useGameSocket(accessToken) {
         crashPoint: snapshot.round?.crashPoint ?? null,
         history: snapshot.history ?? [],
         myBet: snapshot.myBet,
+        myBets: snapshot.myBets || { 1: snapshot.myBet, 2: null },
         balance: snapshot.balance,
       }));
     });
@@ -51,6 +53,7 @@ export function useGameSocket(accessToken) {
         multiplier: '1.00',
         crashPoint: null,
         myBet: null,
+        myBets: { 1: null, 2: null },
       }));
     });
 
@@ -65,6 +68,12 @@ export function useGameSocket(accessToken) {
     socket.on('game:round_crashed', ({ roundId, crashPoint, crashedAt }) => {
       setState((s) => {
         if (s.roundId !== roundId) return s;
+        const myBets = { ...s.myBets };
+        Object.keys(myBets).forEach((k) => {
+          if (myBets[k] && myBets[k].status === 'pending') {
+            myBets[k] = { ...myBets[k], status: 'lost' };
+          }
+        });
         const myBet =
           s.myBet && s.myBet.status === 'pending' ? { ...s.myBet, status: 'lost' } : s.myBet;
         return {
@@ -73,6 +82,7 @@ export function useGameSocket(accessToken) {
           crashPoint,
           multiplier: crashPoint,
           myBet,
+          myBets,
           history: [{ roundId, crashPoint, crashedAt }, ...s.history].slice(0, 20),
         };
       });
@@ -82,45 +92,77 @@ export function useGameSocket(accessToken) {
       setState((s) => ({ ...s, balance }));
     });
 
-    socket.connect();
+    let timer = null;
+    let fallbackTimer = null;
+
+    const connectSocket = () => {
+      if (socketRef.current && !socketRef.current.connected) {
+        socket.connect();
+      }
+    };
+
+    if (typeof document !== 'undefined' && document.readyState === 'complete') {
+      timer = setTimeout(connectSocket, 60);
+    } else if (typeof window !== 'undefined') {
+      window.addEventListener('load', connectSocket, { once: true });
+      fallbackTimer = setTimeout(connectSocket, 400);
+    } else {
+      socket.connect();
+    }
 
     return () => {
+      if (timer) clearTimeout(timer);
+      if (fallbackTimer) clearTimeout(fallbackTimer);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('load', connectSocket);
+      }
       socket.disconnect();
       socketRef.current = null;
     };
   }, [accessToken]);
 
-  const placeBet = useCallback((amount) => {
+  const placeBet = useCallback((amount, panelIndex = 1) => {
     return new Promise((resolve) => {
       const socket = socketRef.current;
       if (!socket) return resolve({ ok: false, reason: 'NOT_CONNECTED' });
-      socket.emit('placeBet', { amount }, (ack) => {
+      socket.emit('placeBet', { amount, panelIndex }, (ack) => {
         if (ack?.ok) {
-          setState((s) => ({ ...s, myBet: ack.bet, balance: ack.balance }));
+          setState((s) => ({
+            ...s,
+            myBet: ack.bet,
+            myBets: { ...s.myBets, [panelIndex]: ack.bet },
+            balance: ack.balance,
+          }));
         }
         resolve(ack);
       });
     });
   }, []);
 
-  const cashOut = useCallback(() => {
+  const cashOut = useCallback((panelIndex = 1) => {
     return new Promise((resolve) => {
       const socket = socketRef.current;
       if (!socket) return resolve({ ok: false, reason: 'NOT_CONNECTED' });
-      socket.emit('cashOut', {}, (ack) => {
+      socket.emit('cashOut', { panelIndex }, (ack) => {
         if (ack?.ok) {
-          setState((s) => ({
-            ...s,
-            myBet: s.myBet
+          setState((s) => {
+            const pIdx = ack.panelIndex || panelIndex || 1;
+            const targetBet = s.myBets?.[pIdx] || s.myBet;
+            const updated = targetBet
               ? {
-                  ...s.myBet,
+                  ...targetBet,
                   status: 'cashed_out',
                   cashOutMultiplier: ack.cashOutMultiplier,
                   payout: ack.payout,
                 }
-              : s.myBet,
-            balance: ack.balance,
-          }));
+              : null;
+            return {
+              ...s,
+              myBet: updated || s.myBet,
+              myBets: { ...s.myBets, [pIdx]: updated },
+              balance: ack.balance,
+            };
+          });
         }
         resolve(ack);
       });

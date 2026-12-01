@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { AuthPromptModal } from '../../components/AuthPromptModal';
 import { AppDownloadHeader } from '../../components/AppDownloadHeader';
@@ -10,6 +10,7 @@ import { LuckySpinModal } from '../../components/LuckySpinModal';
 import { UserSupportChatModal } from '../../components/UserSupportChatModal';
 import { RedeemPromoModal } from '../../components/RedeemPromoModal';
 import { Icon } from '../../components/Icon';
+import { BrandLogo } from '../../components/BrandLogo';
 
 
 import '../../styles/userTheme.css';
@@ -18,9 +19,9 @@ import '../../styles/userTheme.css';
 /* Bottom nav: 5 top-level destinations, each icon + label (fill weight).
    The `center` item renders as the solid primary pill. */
 const NAV_ITEMS = [
-  { to: '/', label: 'Promotion', icon: 'gift', end: true, requiresAuth: false },
-  { to: '/activity', label: 'Activity', icon: 'clock-counter-clockwise', requiresAuth: true },
-  { to: '/games', label: 'Games', icon: 'game-controller', requiresAuth: false, center: true },
+  { to: '/', label: 'হোম', icon: 'house', end: true, requiresAuth: false },
+  { to: '/activity', label: 'অ্যাক্টিভিটি', icon: 'clock-counter-clockwise', requiresAuth: true },
+  { to: '/referrals', label: 'আমন্ত্রণ', icon: 'share-network', requiresAuth: true, center: true, pulse: true },
   { to: '/wallet', label: 'Wallet', icon: 'wallet', requiresAuth: true },
   { to: '/account', label: 'Account', icon: 'user', requiresAuth: true },
 ];
@@ -29,7 +30,7 @@ function NavContent({ item }) {
   return (
     <>
       {item.center ? (
-        <span className="u-nav-center-btn">
+        <span className={`u-nav-center-btn${item.pulse ? ' u-nav-pulse' : ''}`}>
           <Icon name={item.icon} weight="fill" size={24} />
         </span>
       ) : (
@@ -43,6 +44,8 @@ function NavContent({ item }) {
 }
 
 export function UserLayout() {
+  const location = useLocation();
+  const isHome = location.pathname === '/';
   const { isAuthenticated, user } = useAuth();
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -63,29 +66,53 @@ export function UserLayout() {
         <AppDownloadHeader />
 
         {/* Main Header matching CkasH reference */}
-        <header className="u-app-header">
-          <div className="header-left-cluster">
+        <header
+          className="w-full u-app-header"
+          style={{
+            height: '52px',
+            background: 'linear-gradient(rgb(11, 46, 59) 0%, rgb(6, 33, 43) 100%)',
+            borderBottom: '1px solid rgba(248, 193, 21, 0.14)',
+          }}
+        >
+          <div className="flex items-center gap-2 header-left-cluster">
             <button
               type="button"
-              className="header-drawer-toggle"
+              className="w-8 h-8 flex items-center justify-center active:scale-90 header-drawer-toggle"
+              style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0 }}
               onClick={() => setDrawerOpen(true)}
               aria-label="Open navigation menu"
             >
-              <span className="hamburger-line" />
-              <span className="hamburger-line" />
-              <span className="hamburger-line" />
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#7AE2A8"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+              </svg>
             </button>
 
-            <Link to="/" className="u-app-logo" aria-label="CkasH — home">
-              <span className="logo-crown">👑</span>
-              <span className="logo-brand-text">
-                <span className="brand-c">C</span>kas<span className="brand-h">H</span>
-              </span>
+            <Link
+              to="/"
+              className="flex items-center active:opacity-85 transition-opacity"
+              style={{
+                textDecoration: 'none',
+              }}
+              aria-label="TKWIN09 — Home"
+            >
+              <BrandLogo iconHeight={28} textHeight={18} />
             </Link>
           </div>
 
           {isAuthenticated ? (
-            <div className="header-right-cluster">
+            <div className="flex items-center gap-1.5 header-right-cluster">
               <button
                 type="button"
                 className="header-spin-btn"
@@ -96,31 +123,76 @@ export function UserLayout() {
                 🎡
               </button>
               <NotificationBell />
-              <Link to="/wallet" className="u-header-balance-pill">
-                <span className="balance-symbol">৳</span>
-                <span className="balance-digits">
-                  {user?.balance ? parseFloat(user.balance).toLocaleString() : '0'}
-                </span>
+              <Link
+                to="/wallet"
+                className="text-[11px] font-bold px-2.5 py-1.5 rounded-full relative overflow-hidden"
+                style={{
+                  background: 'rgba(0, 0, 0, 0.45)',
+                  color: 'rgb(248, 193, 21)',
+                  minWidth: '60px',
+                  textAlign: 'center',
+                  textDecoration: 'none',
+                  display: 'inline-block',
+                }}
+              >
+                <span className="animate-shimmer pointer-events-none" />
+                ৳{user?.balance ? parseFloat(user.balance).toLocaleString() : '0'}
               </Link>
-              <Link to="/account" className="u-header-avatar" aria-label="User account">
-                <span className="avatar-initial">
-                  {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
-                </span>
+              <Link
+                to="/account"
+                className="w-8 h-8 rounded-full overflow-hidden active:scale-95 transition-transform relative"
+                style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '50%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: '#0e3a47',
+                  color: '#fbbf24',
+                  fontWeight: 800,
+                  fontSize: '13px',
+                  textDecoration: 'none',
+                }}
+                aria-label="User account"
+              >
+                <span>{user?.name ? user.name.charAt(0).toUpperCase() : '👤'}</span>
               </Link>
             </div>
           ) : (
-            <div className="u-header-actions">
-              <Link to="/login" className="u-header-btn outline">
+            <div className="flex items-center gap-1.5 u-header-actions">
+              <Link
+                to="/login"
+                className="text-[11px] font-bold px-3 py-1.5 rounded-lg text-white"
+                style={{
+                  border: '1px solid rgba(248, 193, 21, 0.5)',
+                  color: '#f8c115',
+                  textDecoration: 'none',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                }}
+              >
                 Log in
               </Link>
-              <Link to="/register" className="u-header-btn solid">
+              <Link
+                to="/register"
+                className="text-[11px] font-bold px-3 py-1.5 rounded-lg"
+                style={{
+                  background: 'linear-gradient(rgb(255, 90, 90), rgb(200, 29, 0))',
+                  color: '#ffffff',
+                  textDecoration: 'none',
+                  fontSize: '12px',
+                  fontWeight: 800,
+                  boxShadow: '0 2px 6px rgba(200, 29, 0, 0.4)',
+                }}
+              >
                 Register
               </Link>
             </div>
           )}
         </header>
 
-        <main className="user-content" id="main" tabIndex={-1}>
+        <main className={`user-content ${isHome ? 'u-content-flush' : ''}`} id="main" tabIndex={-1}>
           <Outlet />
         </main>
 
