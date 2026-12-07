@@ -6,6 +6,7 @@ import { useLiveBetsFeed } from '../../hooks/useLiveBetsFeed';
 import { AuthPromptModal } from '../../components/AuthPromptModal';
 import { LiveBetsFeed } from '../../components/LiveBetsFeed';
 import { SpribeBetPanel } from '../../components/SpribeBetPanel';
+import { GameMenuPopup } from '../../components/GameMenuPopup';
 import { FlightPlane } from '../../components/FlightPlane';
 import { AviatorStartupScreen } from '../../components/AviatorStartupScreen';
 import { Icon } from '../../components/Icon';
@@ -42,6 +43,7 @@ export function AviatorGame() {
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [showGameMenu, setShowGameMenu] = useState(false);
   const [showStartup, setShowStartup] = useState(true);
 
   useEffect(() => {
@@ -259,12 +261,22 @@ export function AviatorGame() {
             type="button"
             className="spribe-menu-btn"
             aria-label="Open Game Menu"
-            onClick={() => setShowHistoryModal((v) => !v)}
+            onClick={() => setShowGameMenu((v) => !v)}
           >
+            <span className="menu-bar" />
             <span className="menu-bar" />
             <span className="menu-bar" />
           </button>
         </div>
+
+        <GameMenuPopup
+          open={showGameMenu}
+          onClose={() => setShowGameMenu(false)}
+          username={user?.username || user?.name || 'User'}
+          onSelect={(key) => {
+            if (key === 'bet-history') setShowHistoryModal(true);
+          }}
+        />
       </header>
 
       {/* ═══ MAIN RESPONSIVE GAME AREA ═══ */}

@@ -7,6 +7,7 @@ import { SuperWinJackpot } from '../../components/SuperWinJackpot';
 import { LiveWinnersTicker } from '../../components/LiveWinnersTicker';
 import { GameCard } from '../../components/GameCard';
 import { ProviderSection } from '../../components/ProviderSection';
+// import { ProvidersLogoGrid } from '../../components/ProvidersLogoGrid'; // temporarily disabled
 import { HomeReloadPopup } from '../../components/HomeReloadPopup';
 import '../../styles/home.css';
 
@@ -555,106 +556,11 @@ export function Home() {
             <LiveWinnersTicker />
           </div>
 
-          {/* Section 7: Official Game Providers Bar */}
-          <div
-            style={{
-              padding: '0 10px',
-              marginBottom: '10px',
-              width: '100%',
-              maxWidth: '100%',
-              minWidth: 0,
-              boxSizing: 'border-box',
-              overflowX: 'hidden',
-            }}
-          >
-            <div
-              className="lobby-providers-section"
-              style={{
-                width: '100%',
-                maxWidth: '100%',
-                minWidth: 0,
-                boxSizing: 'border-box',
-              }}
-            >
-              <div
-                className="providers-title"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                }}
-              >
-                <span>অফিসিয়াল গেম প্রোভাইডার্স</span>
-                <span style={{ fontSize: '10px', color: '#38bdf8' }}>VERIFIED PARTNERS</span>
-              </div>
-              <div
-                className="providers-list-scroll no-scrollbar"
-                style={{
-                  width: '100%',
-                  maxWidth: '100%',
-                  minWidth: 0,
-                  boxSizing: 'border-box',
-                  display: 'flex',
-                  gap: '8px',
-                  overflowX: 'auto',
-                  WebkitOverflowScrolling: 'touch',
-                }}
-              >
-                {[
-                  { name: 'Spribe', badge: 'PRO' },
-                  { name: 'JILI', badge: 'HOT' },
-                  { name: 'Evolution', badge: 'LIVE' },
-                  { name: 'PG Soft', badge: '3D' },
-                  { name: 'Pragmatic', badge: 'TOP' },
-                  { name: 'Ezugi', badge: 'LIVE' },
-                  { name: 'SmartSoft', badge: 'VIP' },
-                  { name: 'JDB', badge: 'SLOT' },
-                  { name: 'Fa Chai', badge: 'SLOT' },
-                ].map((prov) => (
-                  <button
-                    key={prov.name}
-                    type="button"
-                    className="provider-badge-card"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      background: '#082630',
-                      border: '1px solid #144957',
-                      borderRadius: '8px',
-                      padding: '6px 12px',
-                      cursor: 'pointer',
-                      flexShrink: 0,
-                    }}
-                    onClick={() => navigate(`/games?q=${encodeURIComponent(prov.name)}`)}
-                  >
-                    <span
-                      style={{
-                        fontSize: '12px',
-                        fontWeight: 700,
-                        color: '#f8fafc',
-                      }}
-                    >
-                      {prov.name}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: '8px',
-                        fontWeight: 900,
-                        padding: '1px 4px',
-                        borderRadius: '3px',
-                        background: 'rgba(56, 189, 248, 0.2)',
-                        color: '#38bdf8',
-                        border: '1px solid rgba(56, 189, 248, 0.35)',
-                      }}
-                    >
-                      {prov.badge}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
+          {/* Section 7: Official Game Providers (all logos + names) - temporarily disabled
+          <div style={{ padding: '0 10px', marginBottom: '10px', boxSizing: 'border-box' }}>
+            <ProvidersLogoGrid />
           </div>
+          */}
         </div>
       )}
     </div>

@@ -187,28 +187,24 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 0;
 }
 
-.spribe-vortex-icon {
-  width: 24px;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* Logo PNGs are black on white: invert + screen blend gives white-on-transparent */
+.spribe-card-dots,
+.spribe-card-wordmark {
+  display: block;
+  height: auto;
+  filter: invert(1);
+  mix-blend-mode: screen;
 }
 
-.vortex-svg {
-  width: 100%;
-  height: 100%;
+.spribe-card-dots {
+  width: 44px;
 }
 
-.spribe-brand-name {
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
-  color: #ffffff;
-  line-height: 1;
+.spribe-card-wordmark {
+  width: 76px;
 }
 
 /* Official Game Pill */
@@ -289,8 +285,12 @@
     padding: 12px 14px 10px;
   }
 
-  .spribe-brand-name {
-    font-size: 15px;
+  .spribe-card-dots {
+    width: 38px;
+  }
+
+  .spribe-card-wordmark {
+    width: 66px;
   }
 
   .pill-text {

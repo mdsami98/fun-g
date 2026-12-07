@@ -1,0 +1,135 @@
+.gm-popup {
+  position: absolute;
+  top: 52px;
+  right: 10px;
+  width: min(348px, calc(100vw - 20px));
+  background: #1b1c1f;
+  border: 1px solid #2a2c31;
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  z-index: 200;
+  color: #c4c7cd;
+}
+
+.gm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: #222327;
+}
+
+.gm-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gm-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #e5133a, #7a1a2b);
+  color: #fff;
+  font-weight: 800;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gm-username {
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.gm-change-avatar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #1b1c1f;
+  border: 1px solid #34363c;
+  border-radius: 999px;
+  color: #9ca3af;
+  padding: 6px 12px;
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gm-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px;
+  height: 54px;
+  width: 100%;
+}
+
+.gm-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: #8b8f98;
+}
+
+.gm-label {
+  flex: 1;
+  font-size: 15px;
+  color: #c9ccd2;
+  text-align: left;
+}
+
+.gm-section {
+  border-bottom: 3px solid #141518;
+}
+
+.gm-link {
+  background: none;
+  border: none;
+  border-top: 1px solid #25272b;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.gm-link:first-child {
+  border-top: none;
+}
+
+.gm-link:hover {
+  background: #232428;
+}
+
+.gm-toggle {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  border: none;
+  background: #4b4e56;
+  cursor: pointer;
+  transition: background 0.2s;
+  padding: 0;
+}
+
+.gm-toggle.on {
+  background: #28c10b;
+}
+
+.gm-toggle-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+
+.gm-toggle.on .gm-toggle-knob {
+  transform: translateX(18px);
+}

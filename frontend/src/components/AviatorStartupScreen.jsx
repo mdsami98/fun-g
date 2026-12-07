@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import ufcLogoPng from '../images/Logo-UFC.png';
 import aviatorLogoPng from '../images/aviator_logo.png';
+import spribeDotsLogo from '../images/spribe_dots_logo.png';
+import spribeWordmark from '../images/spribe_wordmark.png';
 import '../styles/aviatorStartupScreen.css';
 
 export function AviatorStartupScreen({
@@ -151,40 +153,8 @@ export function AviatorStartupScreen({
         <div className="spribe-official-game-card">
           {/* Header: Dot Vortex + SPRIBE */}
           <div className="spribe-card-header">
-            <div className="spribe-vortex-icon" aria-hidden="true">
-              <svg viewBox="0 0 36 36" className="vortex-svg">
-                {/* Spiral dot matrix pattern */}
-                <circle cx="18" cy="18" r="2.2" fill="#fff" opacity="0.9" />
-                {/* Ring 1 */}
-                <circle cx="23" cy="18" r="1.6" fill="#fff" opacity="0.85" />
-                <circle cx="21.5" cy="22" r="1.6" fill="#fff" opacity="0.8" />
-                <circle cx="18" cy="23.5" r="1.6" fill="#fff" opacity="0.75" />
-                <circle cx="14.5" cy="22" r="1.6" fill="#fff" opacity="0.7" />
-                <circle cx="13" cy="18" r="1.6" fill="#fff" opacity="0.65" />
-                <circle cx="14.5" cy="14" r="1.6" fill="#fff" opacity="0.6" />
-                <circle cx="18" cy="12.5" r="1.6" fill="#fff" opacity="0.55" />
-                <circle cx="21.5" cy="14" r="1.6" fill="#fff" opacity="0.5" />
-                {/* Ring 2 */}
-                <circle cx="27" cy="18" r="1.4" fill="#fff" opacity="0.9" />
-                <circle cx="25" cy="24" r="1.4" fill="#fff" opacity="0.8" />
-                <circle cx="18" cy="27" r="1.4" fill="#fff" opacity="0.75" />
-                <circle cx="11" cy="24" r="1.4" fill="#fff" opacity="0.7" />
-                <circle cx="9" cy="18" r="1.4" fill="#fff" opacity="0.6" />
-                <circle cx="11" cy="12" r="1.4" fill="#fff" opacity="0.5" />
-                <circle cx="18" cy="9" r="1.4" fill="#fff" opacity="0.45" />
-                <circle cx="25" cy="12" r="1.4" fill="#fff" opacity="0.4" />
-                {/* Ring 3 */}
-                <circle cx="32" cy="18" r="1.2" fill="#fff" opacity="0.85" />
-                <circle cx="28" cy="28" r="1.2" fill="#fff" opacity="0.75" />
-                <circle cx="18" cy="32" r="1.2" fill="#fff" opacity="0.65" />
-                <circle cx="8" cy="28" r="1.2" fill="#fff" opacity="0.55" />
-                <circle cx="4" cy="18" r="1.2" fill="#fff" opacity="0.5" />
-                <circle cx="8" cy="8" r="1.2" fill="#fff" opacity="0.4" />
-                <circle cx="18" cy="4" r="1.2" fill="#fff" opacity="0.35" />
-                <circle cx="28" cy="8" r="1.2" fill="#fff" opacity="0.3" />
-              </svg>
-            </div>
-            <span className="spribe-brand-name">SPRIBE</span>
+            <img src={spribeDotsLogo} alt="" className="spribe-card-dots" aria-hidden="true" />
+            <img src={spribeWordmark} alt="Spribe" className="spribe-card-wordmark" />
           </div>
 
           {/* Pill: Official Game ✓ */}

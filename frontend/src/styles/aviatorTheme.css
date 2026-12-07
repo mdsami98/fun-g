@@ -42,9 +42,9 @@
 }
 
 .spribe-logo-img {
-  height: 27px;
+  height: 18px;
   width: auto;
-  max-width: 130px;
+  max-width: 86px;
   object-fit: contain;
   display: block;
   filter: drop-shadow(0 0 8px rgba(229, 19, 58, 0.45));
@@ -497,13 +497,16 @@
 }
 
 .spribe-panel-top {
+  position: relative;
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
 }
 
 .spribe-mode-switch {
   display: flex;
+  width: 220px;
+  max-width: 100%;
   background: #0c0d0f;
   border-radius: 999px;
   padding: 2px;
@@ -511,11 +514,12 @@
 }
 
 .mode-btn {
+  flex: 1;
   background: none;
   border: none;
-  padding: 3px 14px;
+  padding: 4px 14px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: #9ca3af;
   cursor: pointer;
@@ -527,6 +531,10 @@
 }
 
 .spribe-panel-close-btn {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
   background: none;
   border: none;
   color: #6b7280;
@@ -547,7 +555,8 @@
 }
 
 .spribe-controls-col {
-  flex: 1;
+  flex: 0 0 auto;
+  width: 150px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -617,7 +626,7 @@
 
 .spribe-chips-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 4px;
 }
 
@@ -646,7 +655,8 @@
 }
 
 .spribe-action-col {
-  flex: 1.1;
+  flex: 1;
+  min-width: 0;
   display: flex;
 }
 
@@ -705,14 +715,14 @@
 }
 
 .btn-label-sm {
-  font-size: 13.5px;
+  font-size: 18px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
 .btn-val-lg {
-  font-size: 16.5px;
+  font-size: 20px;
   font-weight: 900;
   letter-spacing: 0.2px;
 }

@@ -4,6 +4,8 @@ const AVATARS = ['😎', '🧑‍🦱', '👩‍🦰', '🧔', '👨‍🦲', '�
 const HANDLE_PREFIXES = ['u', 'P', 'x', 'A', 'k', 'R', 'J', 'M', 'S', 'D'];
 const DUMMY_COUNT = 30;
 const MAX_TARGET_MULTIPLIER = 50;
+const BETTING_COUNT_START = 500;
+const DEFAULT_BETTING_MS = 7000;
 
 function randomHandle() {
   const prefix = HANDLE_PREFIXES[Math.floor(Math.random() * HANDLE_PREFIXES.length)];
@@ -138,6 +140,24 @@ export function useLiveBetsFeed(game) {
   const lastRoundIdRef = useRef(game.roundId);
   const lastPhaseRef = useRef(game.phase);
 
+  // Betting window used to animate the bet counter (start -> betting closes)
+  const [bettingNow, setBettingNow] = useState(() => Date.now());
+  const [bettingWindow, setBettingWindow] = useState(() => ({
+    start: Date.now(),
+    end: Date.now() + DEFAULT_BETTING_MS,
+  }));
+
+  useEffect(() => {
+    if (game.phase !== 'betting') return undefined;
+    const start = Date.now();
+    const closes = game.bettingClosesAt ? new Date(game.bettingClosesAt).getTime() : NaN;
+    const end = Number.isFinite(closes) && closes > start ? closes : start + DEFAULT_BETTING_MS;
+    setBettingWindow({ start, end });
+    setBettingNow(start);
+    const timer = setInterval(() => setBettingNow(Date.now()), 100);
+    return () => clearInterval(timer);
+  }, [game.phase, game.roundId, game.bettingClosesAt]);
+
   // 1. New round -> fresh dummy pool and fresh round configuration
   useEffect(() => {
     if (game.roundId && game.roundId !== lastRoundIdRef.current) {
@@ -236,6 +256,22 @@ export function useLiveBetsFeed(game) {
     liveTotalWin = '0.00';
   }
 
+  // During the betting phase, count the total up from BETTING_COUNT_START and
+  // land exactly on the round total right when betting closes.
+  let displayTotalCount = roundConfig.totalCount;
+  if (game.phase === 'betting' && !frozenStats) {
+    const end = bettingWindow.end;
+    const duration = Math.max(1, end - bettingWindow.start);
+    const progress = Math.min(1, Math.max(0, (bettingNow - bettingWindow.start) / duration));
+    const eased = 1 - Math.pow(1 - progress, 2);
+    const from = Math.min(BETTING_COUNT_START, roundConfig.totalCount);
+    displayTotalCount = Math.floor(from + (roundConfig.totalCount - from) * eased);
+  } else if (game.phase === 'running' || frozenStats) {
+    // While the plane flies (and after the crash) the left counter shows the bets
+    // still riding, so it drops each time someone cashes out.
+    displayTotalCount = Math.max(0, roundConfig.totalCount - liveRevealedCount);
+  }
+
   return {
     allBets,
     previousBets,
@@ -244,7 +280,7 @@ export function useLiveBetsFeed(game) {
     topBets: sessionTopBets,
     stats: {
       revealedCount: liveRevealedCount,
-      totalCount: roundConfig.totalCount,
+      totalCount: displayTotalCount,
       totalWin: liveTotalWin,
     },
   };
